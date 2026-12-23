@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/calico-abi", "crates/calico-sched"]
+members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -9,8 +9,9 @@ license = "ZPL-2.1"
 repository = "https://github.com/DevYukine/calico-oxide"
 
 [workspace.dependencies]
-bitflags = "2.9"
-portable-atomic = { version = "1", default-features = false, features = ["unsafe-assume-single-core"] }
+calico-abi = { path = "crates/calico-abi" }
+calico = { path = "crates/calico" }
+calico-hw = { path = "crates/calico-hw" }
 calico-sched = { path = "crates/calico-sched" }
 
 [profile.dev]

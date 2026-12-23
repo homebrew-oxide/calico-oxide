@@ -1,0 +1,220 @@
+// SPDX-License-Identifier: ZPL-2.1
+// SPDX-FileCopyrightText: Copyright fincs, devkitPro
+//! Typed access to memory-mapped registers.
+
+use calico_abi::{io::*, mm::MM_IO};
+
+/// Register that is safe to read and write with any value.
+#[derive(Clone, Copy)]
+pub struct Reg<T>(*mut T);
+
+impl<T: Copy> Reg<T> {
+    /// # Safety
+    ///
+    /// `offset` has to name a register of the current processor that is aligned for `T`, and no
+    /// value written to it may break memory safety. Registers that start a DMA transfer, remap
+    /// memory in use or switch interrupts on behind the kernel's back do not qualify.
+    #[doc(alias = "MK_REG")]
+    pub const unsafe fn at(offset: u32) -> Self {
+        Self((MM_IO + offset) as usize as *mut T)
+    }
+
+    #[inline(always)]
+    pub fn read(self) -> T {
+        // SAFETY: `at` requires a valid register address.
+        unsafe { self.0.read_volatile() }
+    }
+
+    #[inline(always)]
+    pub fn write(self, value: T) {
+        // SAFETY: `at` requires a valid register address where every value is harmless.
+        unsafe { self.0.write_volatile(value) }
+    }
+
+    /// Reads the register, changes the value and writes it back. Mask interrupts around this if a
+    /// handler uses the same register.
+    #[inline(always)]
+    pub fn modify(self, f: impl FnOnce(T) -> T) {
+        self.write(f(self.read()));
+    }
+}
+
+macro_rules! regs {
+    ($($(#[$meta:meta])* $name:ident: $ty:ty = $offset:expr;)*) => {
+        $(
+            $(#[$meta])*
+            // SAFETY: the offset is a register of this processor whose values cannot corrupt
+            // memory.
+            pub const $name: Reg<$ty> = unsafe { Reg::at($offset) };
+        )*
+    };
+}
+
+regs! {
+    REG_DISPSTAT: u16 = IO_DISPSTAT;
+    REG_VCOUNT: u16 = IO_VCOUNT;
+    REG_KEYINPUT: u16 = IO_KEYINPUT;
+    REG_KEYCNT: u16 = IO_KEYCNT;
+    REG_PXI_SYNC: u16 = IO_PXI_SYNC;
+    REG_PXI_CNT: u32 = IO_PXI_CNT;
+    REG_PXI_SEND: u32 = IO_PXI_SEND;
+    REG_PXI_RECV: u32 = IO_PXI_RECV;
+    REG_EXMEMCNT: u16 = IO_EXMEMCNT;
+
+    REG_SCFG_ROM: u32 = IO_SCFG_ROM;
+    REG_SCFG_CLK: u16 = IO_SCFG_CLK;
+    REG_SCFG_MC: u16 = IO_SCFG_MC;
+}
+
+/// Feature switches of the DSi.
+///
+/// # Safety
+///
+/// The register can take away main RAM and hardware blocks that are in use.
+#[doc(alias = "REG_SCFG_EXT")]
+pub const unsafe fn scfg_ext() -> Reg<u32> {
+    // SAFETY: the register exists. The caller only removes what nothing uses.
+    unsafe { Reg::at(IO_SCFG_EXT) }
+}
+
+/// Registers that map the additional WRAM of the DSi, which can hold code and data in use.
+pub mod mbk {
+    use super::*;
+
+    macro_rules! mbk {
+        ($($(#[$meta:meta])* $name:ident($($slot:ident < $count:literal)?): $ty:ty = $offset:expr;)*) => {
+            $(
+                $(#[$meta])*
+                ///
+                /// # Safety
+                ///
+                /// Memory in use must stay where it is.
+                pub const unsafe fn $name($($slot: usize)?) -> Reg<$ty> {
+                    $(assert!($slot < $count);)?
+                    // SAFETY: the register exists. The caller keeps memory in use mapped.
+                    unsafe { Reg::at($offset) }
+                }
+            )*
+        };
+    }
+
+    mbk! {
+        /// Owner and place of a slot of WRAM A.
+        #[doc(alias = "REG_MBK_SLOT_Ax")]
+        slot_a(slot < 4): u8 = io_mbk_slot_ax(slot as u32);
+        /// Owner and place of a slot of WRAM B.
+        #[doc(alias = "REG_MBK_SLOT_Bx")]
+        slot_b(slot < 8): u8 = io_mbk_slot_bx(slot as u32);
+        /// Owner and place of a slot of WRAM C.
+        #[doc(alias = "REG_MBK_SLOT_Cx")]
+        slot_c(slot < 8): u8 = io_mbk_slot_cx(slot as u32);
+        /// Address range of WRAM A for this processor.
+        #[doc(alias = "REG_MBK_MAP_A")]
+        map_a(): u32 = IO_MBK_MAP_A;
+        /// Address range of WRAM B for this processor.
+        #[doc(alias = "REG_MBK_MAP_B")]
+        map_b(): u32 = IO_MBK_MAP_B;
+        /// Address range of WRAM C for this processor.
+        #[doc(alias = "REG_MBK_MAP_C")]
+        map_c(): u32 = IO_MBK_MAP_C;
+        /// Slots that the ARM9 cannot reconfigure.
+        #[doc(alias = "REG_MBK_SLOTWRPROT")]
+        slot_write_protect(): u32 = IO_MBK_SLOTWRPROT;
+    }
+}
+
+/// Low half of a timer: the counter when read, the reload value when written.
+#[doc(alias = "REG_TMxCNT_L")]
+pub const fn timer_count(channel: usize) -> Reg<u16> {
+    assert!(channel < 4);
+    // SAFETY: there are four timers, and they only count and raise interrupts.
+    unsafe { Reg::at(io_tmxcnt(channel as u32)) }
+}
+
+/// Control half of a timer.
+#[doc(alias = "REG_TMxCNT_H")]
+pub const fn timer_control(channel: usize) -> Reg<u16> {
+    assert!(channel < 4);
+    // SAFETY: as for `timer_count`.
+    unsafe { Reg::at(io_tmxcnt(channel as u32) + 2) }
+}
+
+/// Both halves of a timer.
+#[doc(alias = "REG_TMxCNT")]
+pub const fn timer(channel: usize) -> Reg<u32> {
+    assert!(channel < 4);
+    // SAFETY: as for `timer_count`.
+    unsafe { Reg::at(io_tmxcnt(channel as u32)) }
+}
+
+#[cfg(target_feature = "v5te")]
+pub use arm9::*;
+#[cfg(target_feature = "v5te")]
+mod arm9 {
+    use super::*;
+    use calico_abi::io::arm9::*;
+
+    regs! {
+        REG_POWCNT: u16 = IO_POWCNT9;
+        REG_POSTFLG: u8 = IO_POSTFLG9;
+        REG_SCFG_JTAG: u16 = IO_SCFG_RST;
+        REG_VRAMCNT_ABCD: u32 = IO_VRAMCNT_A;
+        REG_VRAMCNT_AB: u16 = IO_VRAMCNT_A;
+        REG_VRAMCNT_CD: u16 = IO_VRAMCNT_C;
+        REG_VRAMCNT_A: u8 = IO_VRAMCNT_A;
+        REG_VRAMCNT_B: u8 = IO_VRAMCNT_B;
+        REG_VRAMCNT_C: u8 = IO_VRAMCNT_C;
+        REG_VRAMCNT_D: u8 = IO_VRAMCNT_D;
+        REG_VRAMCNT_EF: u16 = IO_VRAMCNT_E;
+        REG_VRAMCNT_E: u8 = IO_VRAMCNT_E;
+        REG_VRAMCNT_F: u8 = IO_VRAMCNT_F;
+        REG_VRAMCNT_G: u8 = IO_VRAMCNT_G;
+        REG_VRAMCNT_HI: u16 = IO_VRAMCNT_H;
+        REG_VRAMCNT_H: u8 = IO_VRAMCNT_H;
+        REG_VRAMCNT_I: u8 = IO_VRAMCNT_I;
+        REG_DISPCNT_A: u32 = IO_GFX_A + IO_DISPCNT;
+        REG_DISPCNT_B: u32 = IO_GFX_B + IO_DISPCNT;
+        REG_MASTER_BRIGHT_A: u16 = IO_GFX_A + IO_MASTER_BRIGHT;
+        REG_MASTER_BRIGHT_B: u16 = IO_GFX_B + IO_MASTER_BRIGHT;
+    }
+
+    /// Halfword of a 2D engine (`engine` 0 or 1) at `offset` within its register block.
+    pub const fn gfx(engine: usize, offset: u32) -> Reg<u16> {
+        assert!(engine < 2 && offset < IO_TVOUTCNT && offset & 1 == 0);
+        // SAFETY: the 2D engines only read memory. The capture unit writes to VRAM, which holds no
+        // Rust objects.
+        unsafe { Reg::at(IO_GFX_B * engine as u32 + offset) }
+    }
+}
+
+#[cfg(not(target_feature = "v5te"))]
+pub use arm7::*;
+#[cfg(not(target_feature = "v5te"))]
+mod arm7 {
+    use super::*;
+    use calico_abi::io::arm7::*;
+
+    regs! {
+        REG_POWCNT: u16 = IO_POWCNT7;
+        REG_POSTFLG: u8 = IO_POSTFLG7;
+        REG_EXMEMCNT2: u16 = IO_EXMEMCNT2;
+        REG_RCNT: u16 = IO_RCNT;
+        REG_RCNT_EXT: u16 = IO_RCNT_EXT;
+        REG_RCNT_RTC: u16 = IO_RCNT_RTC;
+        REG_SPICNT: u16 = IO_SPICNT;
+        REG_SPIDATA: u16 = IO_SPIDATA;
+        REG_VRAMSTAT: u8 = IO_VRAMSTAT;
+        REG_WRAMSTAT: u8 = IO_WRAMSTAT;
+        REG_GPIO_CNT: u16 = IO_GPIO_CNT;
+        REG_GPIO_IRQ: u16 = IO_GPIO_IRQ;
+        REG_GPIO_WL: u16 = IO_GPIO_WL;
+        REG_I2C_DATA: u8 = IO_I2C_DATA;
+        REG_I2C_CNT: u8 = IO_I2C_CNT;
+        REG_SCFG_RST: u16 = IO_SCFG_JTAG;
+        REG_SCFG_MCINS: u16 = IO_SCFG_MCINS;
+        REG_SCFG_MCREM: u16 = IO_SCFG_MCREM;
+        REG_SCFG_WL: u8 = IO_SCFG_WL;
+        REG_SCFG_OP: u8 = IO_SCFG_OP;
+        REG_OTP_ERROR: u8 = IO_OTP_ERROR;
+    }
+}

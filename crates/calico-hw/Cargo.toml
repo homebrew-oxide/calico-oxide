@@ -1,0 +1,13 @@
+[package]
+name = "calico-hw"
+description = "Hardware access for calico: startup, interrupts, context switches, registers and BIOS calls"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+links = "calico"
+
+# Everything is specific to the console, so other hosts build an empty crate.
+[target.'cfg(target_arch = "arm")'.dependencies]
+calico-abi.workspace = true
+calico-sched.workspace = true
