@@ -126,7 +126,7 @@ struct Ar6kEndpoint {
 
 /// Chip that runs its firmware.
 #[doc(alias = "Ar6kDev")]
-#[derive(Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct Device<S> {
     system: S,
     card: Card,

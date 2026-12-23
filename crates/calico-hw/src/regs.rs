@@ -357,6 +357,22 @@ mod arm7 {
         unsafe { Reg::at(TMIO_BASES[controller] + offset) }
     }
 
+    /// Register of the wireless hardware of the DS.
+    #[doc(alias = "MWL_REG")]
+    pub const fn mwl(offset: u16) -> Reg<u16> {
+        assert!(offset < 0x1000 && offset & 1 == 0);
+        // SAFETY: the hardware only accesses its own RAM.
+        unsafe { Reg::at(IO_MITSUMI_WS1 + offset as u32) }
+    }
+
+    /// Halfword of the RAM of the wireless hardware of the DS.
+    #[doc(alias("MWL_MAC_RAM_ADDR", "g_mwlMacVars"))]
+    pub const fn mwl_ram(offset: u32) -> Reg<u16> {
+        assert!(offset < 0x2000 && offset & 1 == 0);
+        // SAFETY: the RAM holds no Rust objects.
+        unsafe { Reg::at(IO_MITSUMI_WS0 + 0x4000 + offset) }
+    }
+
     /// 32-bit FIFO of an SD host controller.
     pub const fn tmio_fifo(controller: usize) -> Reg<u32> {
         // SAFETY: as for `tmio`.

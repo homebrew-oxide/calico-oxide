@@ -36,6 +36,7 @@ pub mod gbacart;
 pub mod keypad;
 pub mod lcd;
 pub mod mic;
+pub mod netbuf;
 pub mod ntrcard;
 pub mod pm;
 pub mod pxi;
@@ -50,6 +51,7 @@ pub mod tick;
 pub mod timer;
 pub mod tlnc;
 pub mod touch;
+pub mod wlmgr;
 
 #[cfg(target_feature = "v5te")]
 pub mod nitrorom;
@@ -67,6 +69,10 @@ pub mod i2c;
 #[cfg(not(target_feature = "v5te"))]
 pub mod mcu;
 #[cfg(not(target_feature = "v5te"))]
+pub mod mwl;
+#[cfg(not(target_feature = "v5te"))]
+pub mod ntrwifi;
+#[cfg(not(target_feature = "v5te"))]
 pub mod nvram;
 #[cfg(not(target_feature = "v5te"))]
 pub mod pmic;
@@ -80,3 +86,5 @@ pub mod tmio;
 pub mod tsc;
 #[cfg(not(target_feature = "v5te"))]
 pub mod twlblk;
+#[cfg(not(target_feature = "v5te"))]
+pub mod twlwifi;

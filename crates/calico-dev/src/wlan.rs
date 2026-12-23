@@ -313,6 +313,19 @@ pub struct WlanBssDesc {
 }
 
 impl WlanBssDesc {
+    /// A value to initialize memory with.
+    pub const EMPTY: Self = Self {
+        bssid: [0; _],
+        ssid_len: 0,
+        ssid: [0; _],
+        ieee_caps: 0,
+        ieee_basic_rates: 0,
+        ieee_all_rates: 0,
+        auth_mask: 0,
+        rssi: 0,
+        channel: 0,
+    };
+
     /// The SSID without padding.
     pub fn ssid(&self) -> &[u8] {
         &self.ssid[..usize::from(self.ssid_len).min(WLAN_MAX_SSID_LEN)]
