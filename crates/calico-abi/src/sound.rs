@@ -230,3 +230,84 @@ pub const fn sndcapxcnt_fmt(x: u32) -> u32 {
 }
 
 pub const SNDCAPxCNT_ENABLE: u32 = 1 << 7;
+
+/// Or this to a channel number of the C interface to start the channel at once. The functions here
+/// take a flag instead.
+pub const SOUND_START: u32 = 1 << 4;
+
+/// Channel timer for a sampling rate in Hz.
+#[doc(alias = "soundTimerFromHz")]
+pub const fn sound_timer_from_hz(hz: u32) -> u32 {
+    (SOUND_CLOCK + hz / 2) / hz
+}
+
+/// Mixer setting: the sources of both sides, and whether to mute channels 1 and 3.
+#[doc(alias = "soundMakeMixerConfig")]
+pub const fn sound_mixer_config(
+    left: SoundOutSrc,
+    right: SoundOutSrc,
+    mute_ch1: bool,
+    mute_ch3: bool,
+) -> u32 {
+    left as u32 | (right as u32) << 2 | (mute_ch1 as u32) << 4 | (mute_ch3 as u32) << 5
+}
+
+/// Setting of a capture unit.
+#[doc(alias = "soundMakeCapConfig")]
+pub const fn sound_capture_config(
+    dst: SoundCapDst,
+    src: SoundCapSrc,
+    repeat: bool,
+    fmt: SoundCapFmt,
+) -> u32 {
+    dst as u32 | (src as u32) << 1 | (!repeat as u32) << 2 | (fmt as u32) << 3
+}
+
+/// `SNDCAPxCNT_ENABLE` bits of both capture units for a mask of units.
+#[doc(alias = "soundExpandCapMask")]
+pub const fn sound_expand_capture_mask(units: u32) -> u16 {
+    let enable = SNDCAPxCNT_ENABLE as u16;
+    ((units & 1) as u16 * enable) | ((units >> 1 & 1) as u16 * (enable << 8))
+}
+
+/// Splits an 11-bit volume (0 to 2047) into the volume and divider of a channel.
+pub const fn sound_split_volume(volume: u32) -> (u32, SoundVolDiv) {
+    match volume {
+        0..0x80 => (volume, SoundVolDiv::Div16),
+        0x80..0x200 => (volume / 4, SoundVolDiv::Div4),
+        0x200..0x400 => (volume / 8, SoundVolDiv::Div2),
+        0x400..0x800 => (volume / 16, SoundVolDiv::Div1),
+        _ => (0x7f, SoundVolDiv::Div1),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn helpers() {
+        assert_eq!(sound_timer_from_hz(32728), 512);
+        assert_eq!(sound_timer_from_hz(22050), 760);
+        let config = sound_mixer_config(SoundOutSrc::Ch1, SoundOutSrc::Ch3, true, false);
+        assert_eq!(config, 0b01_1001);
+        let config = sound_capture_config(
+            SoundCapDst::ChBAddToA,
+            SoundCapSrc::ChA,
+            false,
+            SoundCapFmt::Pcm8,
+        );
+        assert_eq!(config, 0xf);
+        assert_eq!(sound_expand_capture_mask(3), 0x8080);
+        assert_eq!(sound_expand_capture_mask(2), 0x8000);
+    }
+
+    #[test]
+    fn volumes() {
+        assert_eq!(sound_split_volume(0x7f), (0x7f, SoundVolDiv::Div16));
+        assert_eq!(sound_split_volume(0x80), (0x20, SoundVolDiv::Div4));
+        assert_eq!(sound_split_volume(0x3ff), (0x7f, SoundVolDiv::Div2));
+        assert_eq!(sound_split_volume(2047), (0x7f, SoundVolDiv::Div1));
+        assert_eq!(sound_split_volume(5000), (0x7f, SoundVolDiv::Div1));
+    }
+}

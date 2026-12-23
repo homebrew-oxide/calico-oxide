@@ -30,6 +30,11 @@ pub fn lock() -> SpiBus {
     SpiBus { state: SPI.lock() }
 }
 
+/// Takes the bus if it is free, even in interrupt mode.
+pub fn try_lock() -> Option<SpiBus> {
+    Some(SpiBus { state: SPI.try_lock()? })
+}
+
 impl SpiBus {
     /// Releases the bus while `f` runs.
     pub fn unlocked(self, f: impl FnOnce()) -> Self {

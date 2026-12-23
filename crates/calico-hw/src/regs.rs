@@ -245,6 +245,7 @@ mod arm7 {
         REG_SOUNDCNT: u16 = IO_SOUNDCNT;
         REG_SOUNDCNTVOL: u8 = IO_SOUNDCNT;
         REG_SOUNDBIAS: u16 = IO_SOUNDBIAS;
+        REG_SNDCAPCNT: u16 = io_sndcapxcnt(0);
         REG_SNDEXCNT: u16 = IO_SNDEXCNT;
         REG_MICEX_CNT: u16 = IO_MICEX_CNT;
         REG_MICEX_DATA: u32 = IO_MICEX_DATA;

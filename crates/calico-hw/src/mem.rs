@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: Copyright fincs, devkitPro
 //! Block copies and fills of whole words, and access to shared main RAM.
 
+#[cfg(target_feature = "v5te")]
+use calico_abi::mm::MM_MAINRAM;
 use calico_abi::{env::*, mm_env::*};
 use core::arch::global_asm;
 
@@ -108,6 +110,93 @@ pub fn free_wram() -> core::ops::Range<u32> {
 #[derive(Clone, Copy, Default, Debug)]
 #[repr(C, align(32))]
 pub struct CacheAligned<T>(pub T);
+
+/// Whether the other processor and DMA can reach a buffer in main RAM. The TCMs belong to the ARM9
+/// alone.
+#[cfg(target_feature = "v5te")]
+pub fn is_shared<T>(buffer: *const T) -> bool {
+    (MM_MAINRAM..calico_abi::mm::arm9::MM_DTCM).contains(&(buffer as usize as u32))
+}
+
+/// Memory that the other processor or a device writes to at any time, like a recording.
+///
+/// It is reserved for that forever, and the program only reads it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct InputBuffer {
+    addr: u32,
+    words: u32,
+}
+
+impl InputBuffer {
+    /// Size and alignment of the parts for [`Self::slice`].
+    pub const LINE_WORDS: usize = 8;
+
+    /// # Panics
+    ///
+    /// Panics on the ARM9 if the memory is not in main RAM.
+    pub fn new(memory: &'static mut [CacheAligned<[u32; Self::LINE_WORDS]>]) -> Self {
+        #[cfg(target_feature = "v5te")]
+        {
+            assert!(is_shared(memory.as_ptr()), "the buffer has to be in main RAM");
+            crate::cache::dcache_flush(memory.as_ptr(), size_of_val(memory));
+        }
+        Self {
+            addr: memory.as_mut_ptr() as usize as u32,
+            words: (memory.len() * Self::LINE_WORDS) as u32,
+        }
+    }
+
+    pub const fn addr(self) -> u32 {
+        self.addr
+    }
+
+    pub const fn words(self) -> u32 {
+        self.words
+    }
+
+    /// Part of the buffer, in units of [`Self::LINE_WORDS`].
+    ///
+    /// # Panics
+    ///
+    /// Panics if the range does not fit.
+    pub const fn slice(self, first: u32, lines: u32) -> Self {
+        let len = self.words / Self::LINE_WORDS as u32;
+        assert!(first <= len && lines <= len - first);
+        let line = Self::LINE_WORDS as u32;
+        Self { addr: self.addr + first * line * 4, words: lines * line }
+    }
+
+    /// Reads a word that the device wrote.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the buffer has no such word.
+    pub fn read(self, index: usize) -> u32 {
+        let mut word = [0];
+        self.copy_to(index, &mut word);
+        word[0]
+    }
+
+    /// Copies what the device wrote from the word at `start` on.
+    ///
+    /// # Panics
+    ///
+    /// Panics if the range does not fit.
+    pub fn copy_to(self, start: usize, dst: &mut [u32]) {
+        let len = self.words as usize;
+        assert!(start <= len && dst.len() <= len - start);
+        let src = (self.addr as usize as *const u32).wrapping_add(start);
+        // SAFETY: the buffer owns whole cache lines, and the program never writes to them.
+        #[cfg(target_feature = "v5te")]
+        unsafe {
+            crate::cache::dcache_invalidate(src.cast(), size_of_val(dst))
+        };
+        for (i, word) in dst.iter_mut().enumerate() {
+            // SAFETY: the word lies inside the buffer.
+            *word = unsafe { src.wrapping_add(i).read_volatile() };
+        }
+    }
+}
 
 /// Structure at a fixed address of shared main RAM.
 ///

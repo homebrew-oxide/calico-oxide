@@ -58,3 +58,9 @@ pub const MICEX_CNT_IE_FIFO_HALF: u32 = 1 << 13;
 pub const MICEX_CNT_IE_FIFO_FULL: u32 = 1 << 14;
 
 pub const MICEX_CNT_ENABLE: u32 = 1 << 15;
+
+/// Sound channel timer that plays back a recording at the right speed.
+#[doc(alias = "soundTimerFromMicRate")]
+pub const fn sound_timer_from_mic_rate(rate: MicRate) -> u32 {
+    512 * (rate as u32 + 1)
+}

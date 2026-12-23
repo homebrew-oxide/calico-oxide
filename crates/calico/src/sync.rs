@@ -21,7 +21,8 @@ use core::{
 /// Mutex with priority inheritance: while threads wait for it, the owner runs with the highest
 /// priority among them.
 ///
-/// Interrupt handlers cannot lock it. Share data with those in an [`IrqCell`].
+/// Interrupt handlers can only [`try_lock`](Self::try_lock) it. Share data with those in an
+/// [`IrqCell`] instead.
 pub struct Mutex<T: ?Sized> {
     raw: RawMutex,
     value: UnsafeCell<T>,
@@ -259,6 +260,10 @@ impl<const N: usize> Mailbox<N> {
 
     fn queue(&self) -> Queue {
         Queue::Key(&raw const *self as usize)
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.with(|s| s.len == 0)
     }
 
     /// Adds a message. Returns `false` when the mailbox is full.

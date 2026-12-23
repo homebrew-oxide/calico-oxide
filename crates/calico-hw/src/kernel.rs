@@ -477,12 +477,13 @@ impl RawMutex {
         &raw const *self as usize as u32
     }
 
+    /// Always `false` in interrupt mode, because handlers do not belong to a thread.
     pub fn is_held_by_current(&self) -> bool {
-        self.owner.with(|owner| *owner) == Some(current())
+        !in_irq() && self.owner.with(|owner| *owner) == Some(current())
     }
 
+    /// Interrupt handlers may use this too, if they unlock the mutex before they return.
     pub fn try_lock(&self) -> bool {
-        assert_can_block();
         let current = current();
         self.owner.with(|owner| {
             let free = owner.is_none();
@@ -500,7 +501,10 @@ impl RawMutex {
     }
 
     pub fn unlock(&self) -> Result<(), NotOwner> {
-        assert_can_block();
+        if in_irq() {
+            // The handler locked it, and no thread could start to wait since then.
+            return self.owner.with(Option::take).map(drop).ok_or(NotOwner);
+        }
         let guard = IrqGuard::new();
         reschedule(&guard, |s| match self.owner.with(|owner| s.unlock(owner, self.token())) {
             Ok(next) => (next, Ok(())),
