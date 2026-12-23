@@ -163,7 +163,7 @@ SECTIONS {
 	__loadlist_start = LOADADDR(.loadlist);
 	__loadlist_end   = LOADADDR(.loadlist) + SIZEOF(.loadlist);
 
-	.main.bss __main_end (NOLOAD) : ALIGN(8) {
+	.main.bss ALIGN(__main_end, 32) (NOLOAD) : {
 		__tls_main = .;
 		. += __tls_sz;
 		*(.bss .bss.*)
