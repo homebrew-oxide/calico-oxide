@@ -7,7 +7,7 @@
 
 use crate::tick::{self, TickTask, TooManyTasks};
 use calico_hw::kernel;
-use core::marker::PhantomData;
+use core::{marker::PhantomData, mem::MaybeUninit};
 
 pub use calico_hw::kernel::{SpawnError, Stack, local_storage_size};
 pub use calico_sched::{MAIN_PRIO, MAX_PRIO, MAX_THREADS, MIN_PRIO, Match, Status, ThreadId};
@@ -100,6 +100,21 @@ where
     F: FnOnce() -> i32 + Send + 'static,
 {
     kernel::spawn(stack, prio, entry).map(JoinHandle)
+}
+
+/// Like [`create`], with a stack whose size is not known in advance.
+///
+/// Nothing uses `memory` any more after [`JoinHandle::join`] returned, or if this fails. A caller
+/// that got it by leaking a box can free it then.
+pub fn create_in<F>(
+    memory: &'static mut [MaybeUninit<u64>],
+    prio: u8,
+    entry: F,
+) -> Result<JoinHandle, SpawnError>
+where
+    F: FnOnce() -> i32 + Send + 'static,
+{
+    kernel::spawn_in(memory, prio, entry).map(JoinHandle)
 }
 
 /// Creates a thread and starts it.

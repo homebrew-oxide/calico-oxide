@@ -287,26 +287,62 @@ pub fn spawn<F, const SIZE: usize>(
 where
     F: FnOnce() -> i32 + Send + 'static,
 {
-    const { assert!(align_of::<F>() <= 8, "the closure needs more alignment than a stack has") };
-    let entry_size = size_of::<F>().next_multiple_of(8);
-    let used = BIOS_STACK + local_storage_size() + entry_size;
-    if used + 64 > SIZE {
-        return Err(SpawnError::StackTooSmall);
-    }
     if stack.in_use.with(|used| core::mem::replace(used, true)) {
         return Err(SpawnError::StackInUse);
     }
+    let memory = stack.memory.get().cast();
+    // SAFETY: this thread claimed the stack above.
+    let result = unsafe { spawn_at(memory, SIZE, Some(&stack.in_use), prio, entry) };
+    if result.is_err() {
+        stack.in_use.with(|used| *used = false);
+    }
+    result
+}
+
+/// Like [`spawn`], with a stack whose size is not known in advance.
+///
+/// Nothing uses `memory` any more after [`join`] returned, or if this fails.
+pub fn spawn_in<F>(
+    memory: &'static mut [MaybeUninit<u64>],
+    prio: u8,
+    entry: F,
+) -> Result<ThreadId, SpawnError>
+where
+    F: FnOnce() -> i32 + Send + 'static,
+{
+    let size = size_of_val(memory);
+    // SAFETY: the caller gives the memory away.
+    unsafe { spawn_at(memory.as_mut_ptr().cast(), size, None, prio, entry) }
+}
+
+/// # Safety
+///
+/// `memory` has to be aligned to 8 bytes and valid for `size` bytes, a multiple of 8. Nothing else
+/// may use it until the thread is released.
+unsafe fn spawn_at<F>(
+    memory: *mut u8,
+    size: usize,
+    in_use: Option<&'static IrqCell<bool>>,
+    prio: u8,
+    entry: F,
+) -> Result<ThreadId, SpawnError>
+where
+    F: FnOnce() -> i32 + Send + 'static,
+{
+    const { assert!(align_of::<F>() <= 8, "the closure needs more alignment than a stack has") };
+    let entry_size = size_of::<F>().next_multiple_of(8);
+    let used = BIOS_STACK + local_storage_size() + entry_size;
+    if used + 64 > size {
+        return Err(SpawnError::StackTooSmall);
+    }
 
     let _guard = IrqGuard::new();
-    let Some(t) = KERNEL.with(|k| k.sched.create(prio)) else {
-        stack.in_use.with(|used| *used = false);
-        return Err(SpawnError::TooManyThreads);
-    };
+    let t = KERNEL.with(|k| k.sched.create(prio)).ok_or(SpawnError::TooManyThreads)?;
 
-    // SAFETY: this thread claimed the stack above. The offsets stay inside it because `used` is
-    // smaller than its size, and they are multiples of 8, like the alignment of the stack.
+    // SAFETY: the memory belongs to the new thread. The offsets stay inside it because `used` is
+    // smaller than its size, and they are multiples of 8, like the alignment of the memory.
     let (top, tp, entry) = unsafe {
-        let top = stack.memory.get().cast::<u8>().add(SIZE);
+        let top = memory.add(size);
         let storage = top.sub(BIOS_STACK + local_storage_size());
         let tp = init_local_storage(storage);
         let slot = storage.sub(entry_size).cast::<F>();
@@ -326,7 +362,7 @@ where
 
     KERNEL.with(|k| {
         k.tls[t.index()] = tp;
-        k.stacks[t.index()] = Some(&stack.in_use);
+        k.stacks[t.index()] = in_use;
         k.detached[t.index()] = false;
     });
     Ok(t)

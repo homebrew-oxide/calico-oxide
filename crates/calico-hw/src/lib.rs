@@ -24,7 +24,6 @@ pub mod dldi;
 pub mod dma;
 pub mod irq;
 pub mod kernel;
-#[cfg(not(calico_gba))]
 pub mod mem;
 #[cfg(not(calico_gba))]
 pub mod ndma;
