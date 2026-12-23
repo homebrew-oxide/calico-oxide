@@ -1,0 +1,7 @@
+[package]
+name = "calico-sched"
+description = "Thread scheduling decisions for calico, free of hardware access"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true

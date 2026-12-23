@@ -1,0 +1,23 @@
+[workspace]
+resolver = "3"
+members = ["crates/calico-sched"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "ZPL-2.1"
+repository = "https://github.com/DevYukine/calico-oxide"
+
+[workspace.dependencies]
+bitflags = "2.9"
+portable-atomic = { version = "1", default-features = false, features = ["unsafe-assume-single-core"] }
+calico-sched = { path = "crates/calico-sched" }
+
+[profile.dev]
+panic = "abort"
+opt-level = 1
+
+[profile.release]
+panic = "abort"
+lto = "fat"
+codegen-units = 1
