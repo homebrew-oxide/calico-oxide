@@ -40,6 +40,21 @@ pub struct WramMapping {
     pub maps: [u32; 3],
 }
 
+#[cfg(not(target_feature = "v5te"))]
+impl WramMapping {
+    /// The mapping that is in use.
+    pub fn current() -> Self {
+        use crate::regs::mbk;
+        // SAFETY: this only reads the registers.
+        unsafe {
+            Self {
+                slot_write_protect: mbk::slot_write_protect().read(),
+                maps: [mbk::map_a().read(), mbk::map_b().read(), mbk::map_c().read()],
+            }
+        }
+    }
+}
+
 // This has to run from main RAM, because it replaces WRAM.
 #[cfg(not(target_feature = "v5te"))]
 global_asm!(

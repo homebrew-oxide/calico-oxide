@@ -105,6 +105,13 @@ impl<T: Copy> Shared<T> {
         Self(addr as usize as *mut T)
     }
 
+    /// # Safety
+    ///
+    /// As for [`Self::at`].
+    pub const unsafe fn from_ptr(ptr: *mut T) -> Self {
+        Self(ptr)
+    }
+
     pub const fn as_ptr(self) -> *mut T {
         self.0
     }
@@ -120,15 +127,27 @@ impl<T: Copy> Shared<T> {
     }
 }
 
+impl<T: Copy> Shared<T> {
+    /// Replaces the value with raw bytes, which have to be as many as `T` has.
+    pub fn write_bytes(self, bytes: &[u8]) {
+        assert_eq!(bytes.len(), size_of::<T>());
+        for (i, byte) in bytes.iter().enumerate() {
+            // SAFETY: the byte lies inside the value, and `at` requires that every bit pattern is
+            // a `T`.
+            unsafe { self.0.cast::<u8>().add(i).write_volatile(*byte) }
+        }
+    }
+}
+
 /// Names one field of a [`Shared`] structure as a [`Shared`] value of its own.
 #[macro_export]
 macro_rules! shared_field {
     ($shared:expr, $($field:tt)+) => {{
-        let base = $shared.as_ptr();
+        let base = $crate::mem::Shared::as_ptr($shared);
         // SAFETY: the field lies inside the structure, so it has the same guarantees.
         #[allow(unsafe_code)]
         unsafe {
-            $crate::mem::Shared::at((&raw mut (*base).$($field)+) as usize as u32)
+            $crate::mem::Shared::from_ptr(&raw mut (*base).$($field)+)
         }
     }};
 }

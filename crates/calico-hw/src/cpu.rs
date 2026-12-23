@@ -6,11 +6,7 @@
 //! functions always use the ARM instruction set.
 
 use calico_abi::psr::*;
-use core::{
-    arch::asm,
-    marker::PhantomData,
-    sync::atomic::{Ordering, compiler_fence},
-};
+use core::{arch::asm, marker::PhantomData};
 
 const MASK_BITS: u32 = ARM_PSR_I | ARM_PSR_F;
 
@@ -34,7 +30,9 @@ impl Context {
 #[doc(alias = "armCompilerBarrier")]
 #[inline(always)]
 pub fn compiler_barrier() {
-    compiler_fence(Ordering::SeqCst);
+    // A `compiler_fence` becomes a call to a function that does not exist on these processors.
+    // SAFETY: there is no instruction.
+    unsafe { asm!("", options(nostack, preserves_flags)) };
 }
 
 /// Stops in emulators that recognize the pattern. Does nothing on hardware.

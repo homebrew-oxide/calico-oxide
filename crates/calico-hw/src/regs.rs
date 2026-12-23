@@ -61,6 +61,9 @@ regs! {
     REG_PXI_RECV: u32 = IO_PXI_RECV;
     REG_EXMEMCNT: u16 = IO_EXMEMCNT;
 
+    /// Character output of the no$gba debugger, which other emulators have as well.
+    REG_EMULATOR_CHAR: u8 = 0xff_fa1c;
+
     REG_SCFG_ROM: u32 = IO_SCFG_ROM;
     REG_SCFG_CLK: u16 = IO_SCFG_CLK;
     REG_SCFG_MC: u16 = IO_SCFG_MC;

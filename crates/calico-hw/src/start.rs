@@ -26,6 +26,7 @@ global_asm!(
     ".arm",
     ".balign 4",
     // Stops DMA channels and timers. r4 = DSi mode, clobbers r0-r2.
+    ".global __calico_crt0_quiesce",
     ".type __calico_crt0_quiesce, %function",
     "__calico_crt0_quiesce:",
     "mov r0, #0",
@@ -51,6 +52,7 @@ global_asm!(
     "bx lr",
     ".pool",
     // Copies the sections of the load list at r0 into place and clears what follows them.
+    ".global __calico_crt0_load",
     ".type __calico_crt0_load, %function",
     "__calico_crt0_load:",
     "push {{r4-r9, lr}}",
