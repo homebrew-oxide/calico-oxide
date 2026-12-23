@@ -63,3 +63,17 @@ version = "0.1.0"
 dependencies = [
  "calico",
 ]
+
+[[package]]
+name = "servers-arm7"
+version = "0.1.0"
+dependencies = [
+ "calico",
+]
+
+[[package]]
+name = "servers-arm9"
+version = "0.1.0"
+dependencies = [
+ "calico",
+]

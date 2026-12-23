@@ -1,0 +1,13 @@
+[package]
+name = "servers-arm7"
+description = "Serves sound, storage, wireless networks and more for the ARM9 program"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+calico.workspace = true

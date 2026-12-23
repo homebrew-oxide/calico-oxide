@@ -1,0 +1,13 @@
+[package]
+name = "servers-arm9"
+description = "Uses sound, storage and wireless networks at the same time"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+calico.workspace = true
