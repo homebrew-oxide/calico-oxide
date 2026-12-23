@@ -20,6 +20,9 @@
 //! includes the modules `aes`, `ar6k`, `sdio`, `sdmmc`, `sha1` and `wpa` of [`calico_dev`]. Linking
 //! fails with the error `prohibited cross reference` when other code uses them.
 //!
+//! Set the compiler flag `-Zmerge-functions=disabled` for the ARM7. Without it, the compiler can
+//! replace a function with an equal one from these drivers, and linking fails in the same way.
+//!
 //! # Game Boy Advance
 //!
 //! With `--cfg calico_gba` in the compiler flags, the crate supports the Game Boy Advance instead:
