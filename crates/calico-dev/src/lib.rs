@@ -13,8 +13,14 @@
 #[cfg(test)]
 extern crate std;
 
+pub mod aes;
 pub mod dldi;
 pub mod fugu;
+pub mod netbuf;
 pub mod sdio;
 pub mod sdmmc;
+pub mod sha1;
 pub mod tmio;
+pub mod wire;
+pub mod wlan;
+pub mod wpa;
