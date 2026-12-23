@@ -7,7 +7,10 @@
 
 use crate::system::is_dsi_mode;
 use calico_abi::mm_env::{MM_ENV_TWL_AUTOLOAD, MM_ENV_TWL_AUTOLOAD_PARAM};
-use calico_hw::mem::{APP_TWL_HEADER, Shared, TWL_RESET_FLAGS};
+use calico_hw::{
+    mem::{APP_TWL_HEADER, Shared, TWL_RESET_FLAGS},
+    shared_field,
+};
 
 pub use calico_abi::tlnc::*;
 
@@ -88,15 +91,16 @@ pub fn set_jump_by_argv(args: &[&[u8]]) -> bool {
         space[..arg.len()].copy_from_slice(arg);
         len += arg.len() + 1;
     }
-    let header = APP_TWL_HEADER.read();
-    let makercode = u16::from_le_bytes(header.base.makercode);
-    let Ok(param) = TlncParam::new(header.title_id(), makercode, 0, &buffer[..len], &[]) else {
+    let title_id = u64::from(shared_field!(APP_TWL_HEADER, title_id_low).read())
+        | u64::from(shared_field!(APP_TWL_HEADER, title_id_high).read()) << 32;
+    let makercode = u16::from_le_bytes(shared_field!(APP_TWL_HEADER, base.makercode).read());
+    let Ok(param) = TlncParam::new(title_id, makercode, 0, &buffer[..len], &[]) else {
         return false;
     };
     if len == 0 {
         return false;
     }
     set_param(&param);
-    set_data(TlncData::new(header.title_id(), 1, TlncAppType::Ram).with_skip_intro());
+    set_data(TlncData::new(title_id, 1, TlncAppType::Ram).with_skip_intro());
     true
 }

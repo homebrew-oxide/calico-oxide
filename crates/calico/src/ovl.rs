@@ -8,7 +8,7 @@
 
 use crate::nitrorom::{self, Error};
 use calico_abi::{env::NdsOverlay, mm::MM_MAINRAM};
-use calico_hw::{cache, mem::APP_NDS_HEADER};
+use calico_hw::{cache, mem::APP_NDS_HEADER, shared_field};
 
 /// Overlay of the program.
 #[doc(alias = "OvlParams")]
@@ -21,14 +21,14 @@ impl Overlay {
     /// Looks an overlay up in the ROM of the program, see [`nitrorom::open_self`].
     #[doc(alias = "ovlInit")]
     pub fn find(id: u32) -> Result<Self, Error> {
-        let header = APP_NDS_HEADER.read();
         let size = size_of::<NdsOverlay>() as u32;
-        if id >= header.arm9_ovl_size / size {
+        if id >= shared_field!(APP_NDS_HEADER, arm9_ovl_size).read() / size {
             return Err(Error::NotFound);
         }
         let mut raw = [[0; 4]; 8];
         let rom = nitrorom::open_self()?;
-        rom.read(header.arm9_ovl_rom_offset + id * size, raw.as_flattened_mut())?;
+        let table = shared_field!(APP_NDS_HEADER, arm9_ovl_rom_offset).read();
+        rom.read(table + id * size, raw.as_flattened_mut())?;
         let [
             overlay_id,
             ram_address,

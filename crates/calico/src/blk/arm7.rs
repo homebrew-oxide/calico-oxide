@@ -41,9 +41,9 @@ fn driver() -> Result<DiscInterface, Error> {
 /// Copies the DLDI driver out of the ARM9 program, while the ARM9 still waits.
 #[doc(alias = "_blkShelterDldi")]
 pub(crate) fn shelter_dldi() {
-    let header = APP_NDS_HEADER.read();
-    let start = header.arm9_ram_address;
-    let program = start..start.saturating_add(header.arm9_size);
+    let start = shared_field!(APP_NDS_HEADER, arm9_ram_address).read();
+    let size = shared_field!(APP_NDS_HEADER, arm9_size).read();
+    let program = start..start.saturating_add(size);
     let fits = |addr: u32, size: usize| {
         addr.is_multiple_of(4)
             && program.contains(&addr)
@@ -52,7 +52,7 @@ pub(crate) fn shelter_dldi() {
     };
 
     // The structure comes after the first instruction.
-    let module = header.arm9_entrypoint.wrapping_add(4);
+    let module = shared_field!(APP_NDS_HEADER, arm9_entrypoint).read().wrapping_add(4);
     if !fits(module, size_of::<Crt0Header9>()) {
         return;
     }

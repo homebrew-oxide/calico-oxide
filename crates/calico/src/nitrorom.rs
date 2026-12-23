@@ -7,6 +7,7 @@ use calico_abi::env::EnvBootSrc;
 use calico_hw::{
     cell::IrqCell,
     mem::{APP_NDS_HEADER, ARGV_HEADER, BOOT_PARAM},
+    shared_field,
 };
 
 pub use calico_abi::nitrorom::*;
@@ -55,7 +56,13 @@ pub fn set_card_dma(dma: Option<usize>) {
 
 /// Where the file system of the program is in its ROM image.
 pub fn self_params() -> NitroRomParams {
-    NitroRomParams::from_header(&APP_NDS_HEADER.read())
+    NitroRomParams {
+        fat_offset: shared_field!(APP_NDS_HEADER, fat_rom_offset).read(),
+        fat_sz: shared_field!(APP_NDS_HEADER, fat_size).read(),
+        fnt_offset: shared_field!(APP_NDS_HEADER, fnt_rom_offset).read(),
+        fnt_sz: shared_field!(APP_NDS_HEADER, fnt_size).read(),
+        img_offset: 0,
+    }
 }
 
 /// Opens the file system of the program.
@@ -68,8 +75,9 @@ pub fn open_self() -> Result<NitroRom<SelfReader>, Error> {
     if let Some(reader) = READER.with(|r| *r) {
         return NitroRom::open(reader, &params);
     }
-    let from_card = u32::from(BOOT_PARAM.read().boot_src) == EnvBootSrc::Card as u32;
-    if ARGV_HEADER.read().argc > 0 || !from_card {
+    let from_card =
+        u32::from(shared_field!(BOOT_PARAM, boot_src).read()) == EnvBootSrc::Card as u32;
+    if shared_field!(ARGV_HEADER, argc).read() > 0 || !from_card {
         return Err(Error::Read);
     }
     let was_open = ntrcard::is_open();

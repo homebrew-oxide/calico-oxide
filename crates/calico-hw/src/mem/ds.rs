@@ -7,6 +7,7 @@ use super::__calico_fill32;
 #[cfg(target_feature = "v5te")]
 use calico_abi::mm::MM_MAINRAM;
 use calico_abi::{env::*, mm_env::*};
+use core::mem::MaybeUninit;
 
 /// Zeroes `size` bytes at `addr`.
 ///
@@ -164,14 +165,51 @@ impl<T: Copy> Shared<T> {
         self.0
     }
 
+    /// Reads the whole value. Use [`shared_field!`](crate::shared_field) for a part of it.
     pub fn read(self) -> T {
-        // SAFETY: `at` requires valid memory where every bit pattern is a `T`.
-        unsafe { self.0.read_volatile() }
+        if size_of::<T>() <= Self::DIRECT {
+            // SAFETY: `at` requires valid memory where every bit pattern is a `T`.
+            return unsafe { self.0.read_volatile() };
+        }
+        let mut value = MaybeUninit::uninit();
+        // SAFETY: as above, and the units cover the whole value.
+        unsafe {
+            match align_of::<T>() {
+                1 => copy_units::<u8, T>(self.0, value.as_mut_ptr()),
+                2 => copy_units::<u16, T>(self.0, value.as_mut_ptr()),
+                _ => copy_units::<u32, T>(self.0, value.as_mut_ptr()),
+            }
+            value.assume_init()
+        }
     }
 
     pub fn write(self, value: T) {
         // SAFETY: `at` requires valid memory that holds nothing else.
-        unsafe { self.0.write_volatile(value) }
+        unsafe {
+            if size_of::<T>() <= Self::DIRECT {
+                return self.0.write_volatile(value);
+            }
+            match align_of::<T>() {
+                1 => copy_units::<u8, T>(&value, self.0),
+                2 => copy_units::<u16, T>(&value, self.0),
+                _ => copy_units::<u32, T>(&value, self.0),
+            }
+        }
+    }
+
+    /// Largest size in bytes that is worth a single access. The compiler turns those into one load
+    /// or store per field, each with an address of its own.
+    const DIRECT: usize = 16;
+}
+
+/// # Safety
+///
+/// Both pointers have to be valid for a `T`, whose size is a multiple of the one of `U`.
+unsafe fn copy_units<U, T>(src: *const T, dst: *mut T) {
+    let (src, dst) = (src.cast::<MaybeUninit<U>>(), dst.cast::<MaybeUninit<U>>());
+    for i in 0..size_of::<T>() / size_of::<U>() {
+        // SAFETY: the unit lies inside the value.
+        unsafe { dst.add(i).write_volatile(src.add(i).read_volatile()) };
     }
 }
 

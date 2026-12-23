@@ -70,7 +70,7 @@ mod arm7 {
     /// [`read_nvram_settings`](crate::env::read_nvram_settings).
     #[doc(alias = "touchLoadCalibration")]
     pub fn load_calibration() {
-        STATE.lock().0 = Some(Calibration::new(&{ USER_SETTINGS.read().touch_calib }));
+        STATE.lock().0 = Some(Calibration::new(&shared_field!(USER_SETTINGS, touch_calib).read()));
     }
 
     /// Measures the position. Returns `None` while nothing touches the screen, and before the

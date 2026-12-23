@@ -6,6 +6,7 @@ use crate::{
     bios,
     mem::{APP_TWL_HEADER, ARGV_HEADER, TWL_DEVICE_LIST, clear_range},
     regs::{REG_GPIO_CNT, REG_GPIO_IRQ, REG_PXI_SEND, REG_RCNT},
+    shared_field,
 };
 use calico_abi::{env::*, gpio::*, io::*, mm::*, mm_env::*};
 use core::{arch::global_asm, mem::offset_of};
@@ -166,7 +167,8 @@ unsafe extern "C" fn start_arm7(dsi_mode: u32) -> ! {
 unsafe fn setup_argv(dsi_mode: bool) {
     let mut boot_name = None;
     if dsi_mode {
-        let list = APP_TWL_HEADER.read().device_list_ram_address as usize as *const TwlDeviceList;
+        let list = shared_field!(APP_TWL_HEADER, device_list_ram_address).read();
+        let list = list as usize as *const TwlDeviceList;
         let shared = TWL_DEVICE_LIST.as_ptr();
         // SAFETY: the loader stores either 0 or the address of a list in main RAM.
         unsafe {
