@@ -303,7 +303,10 @@ global_asm!(
     "push {{r0-r3, r12, lr}}",
     "bl {dispatch}",
     "cmp r0, #0",
-    "ldmeq sp!, {{r0-r3, r12, pc}}^",
+    // One `ldm` with `pc` and `^` would do, but the recompiler of melonDS then adds to the stack
+    // pointer of the interrupted thread instead of this one.
+    "popeq {{r0-r3, r12, lr}}",
+    "movseq pc, lr",
     ".else",
     "push {{r12, lr}}",
     "bl {dispatch}",
