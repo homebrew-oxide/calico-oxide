@@ -30,7 +30,6 @@ pub const fn pm_batt_level(x: u32) -> u32 {
     x & 0x7f
 }
 
-/// Values that only apply to the ARM7.
 /// Microphone gain that is about 20 on every console.
 #[doc(alias = "PmMicGain_20")]
 pub const PM_MIC_GAIN_20: u32 = 31;
@@ -47,6 +46,7 @@ pub const PM_MIC_GAIN_160: u32 = 67;
 #[doc(alias = "PmMicGain_Max")]
 pub const PM_MIC_GAIN_MAX: u32 = 119;
 
+/// Values that only apply to the ARM7.
 pub mod arm7 {
     #[allow(unused_imports)]
     use super::*;
