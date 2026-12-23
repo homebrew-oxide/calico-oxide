@@ -6,6 +6,22 @@
 //! run it on the ARM7, and link it with `-Tds9.ld` or `-Tds7.ld`. Both processors need a program:
 //! they wait for each other during startup, and the ARM7 serves most devices for the ARM9.
 //!
+//! # Memory of the ARM7
+//!
+//! The ARM7 has 91 KB of fast work RAM for code, variables and stacks. Build its program with the
+//! optimization level `"s"`, and with `lto = "fat"` in debug builds too, or a program with all
+//! servers may not fit.
+//!
+//! Functions with the attribute `#[cold]` go into the larger but slower main RAM. The compiler also
+//! puts functions there that always call a cold one, which can include `main`. Code that has to be
+//! fast belongs into a function of its own with `#[inline(never)]`.
+//!
+//! Drivers for hardware of the DSi are in memory that DS programs do not have. On the ARM7 this
+//! includes the modules `aes`, `ar6k`, `sdio`, `sdmmc`, `sha1` and `wpa` of [`calico_dev`]. Linking
+//! fails with the error `prohibited cross reference` when other code uses them.
+//!
+//! # Game Boy Advance
+//!
 //! With `--cfg calico_gba` in the compiler flags, the crate supports the Game Boy Advance instead:
 //! threads, interrupts, ticks, timers, DMA, the keypad and the LCD. Link such programs with
 //! `-Tgba-cart.ld` or `-Tgba-mb.ld`.
