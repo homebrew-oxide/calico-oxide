@@ -68,17 +68,20 @@ pub enum CalibError {
 }
 
 /// Values that select a channel.
-pub(super) enum ChannelCalib<'a> {
+pub enum ChannelCalib<'a> {
     /// Commands for the RF chip, the value for baseband register 0x1e, and bits for RF register 9.
+    #[doc(alias("MwlChanCalibV2", "MwlChanRegV2"))]
     V2 { rf5: u32, rf6: u32, bb_1e: u8, rf9_bits: u8 },
     /// Pairs of register and value.
+    #[doc(alias = "MwlChanCalibV3")]
     V3 { bb: ChannelRegs<'a>, rf: ChannelRegs<'a> },
 }
 
 const CHANNELS: usize = 14;
 
 /// Registers with a value for each channel.
-pub(super) struct ChannelRegs<'a> {
+#[doc(alias = "MwlChanRegV3")]
+pub struct ChannelRegs<'a> {
     regs: &'a [[u8; CHANNELS + 1]],
     channel: usize,
 }
@@ -158,7 +161,7 @@ impl Calib {
     }
 
     /// Values for a channel, counted from 0.
-    pub(super) fn channel(&self, channel: usize) -> Option<ChannelCalib<'_>> {
+    pub fn channel(&self, channel: usize) -> Option<ChannelCalib<'_>> {
         let header = self.header();
         let len = self.rf_entry_len();
         let start = MwlCalibData::SIZE + len * usize::from(header.rf_num_entries);

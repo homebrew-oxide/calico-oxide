@@ -30,7 +30,7 @@ impl<S: System> Device<S> {
         packet.push_back(&WlanMacHdr {
             fc: FrameCtrl::new(WlanFrameType::Management, kind as u32).with(flags),
             rx_addr: target,
-            tx_addr: self.calib().mac_addr,
+            tx_addr: self.calib.header().mac_addr,
             xtra_addr: self.bssid,
             ..Default::default()
         })?;

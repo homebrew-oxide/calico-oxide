@@ -23,7 +23,8 @@ mod tests;
 mod tx;
 
 pub use calib::{
-    BbRegs, Calib, CalibError, MWL_CALIB_NVRAM_MAX_SZ, MWL_CALIB_NVRAM_OFFSET, MwlCalibData,
+    BbRegs, Calib, CalibError, ChannelCalib, ChannelRegs, MWL_CALIB_NVRAM_MAX_SZ,
+    MWL_CALIB_NVRAM_OFFSET, MwlCalibData,
 };
 pub use irq::{IrqState, Timer, handle_irq, handle_timer};
 pub use mlme::{Callbacks, Error};
@@ -31,7 +32,7 @@ pub use regs::*;
 pub use rx::{MwlDataRxHdr, MwlRxType, mwl_decode_rssi, wlan_to_dix};
 pub use tx::{MwlDataTxHdr, MwlTxEvent, NUM_TX_QUEUES};
 
-use calib::{ChannelCalib, rf3_command};
+use calib::rf3_command;
 use irq::Task;
 
 calico_abi::c_enum! {
@@ -249,8 +250,8 @@ impl<S: System> Device<S> {
     }
 
     #[doc(alias = "mwlGetCalibData")]
-    pub fn calib(&self) -> MwlCalibData {
-        self.calib.header()
+    pub fn calib(&self) -> &Calib {
+        &self.calib
     }
 
     pub fn mode(&self) -> MwlMode {
@@ -320,7 +321,7 @@ impl<S: System> Device<S> {
         self.write(W_POWER_US, 0);
         self.system.sleep_us(8000);
         self.write(W_BB_POWER, 0);
-        if self.calib().rf_type == 2 {
+        if self.calib.header().rf_type == 2 {
             let value = self.bbp_read(1);
             self.bbp_write(1, value & !0x80);
             self.bbp_write(1, value);
@@ -336,7 +337,7 @@ impl<S: System> Device<S> {
             self.write(reg, value);
         }
         self.init_rf();
-        let calib = self.calib();
+        let calib = self.calib.header();
         for (reg, value) in (0..).zip(calib.bb_reg_init.0) {
             self.bbp_write(reg, value.into());
         }
@@ -362,7 +363,7 @@ impl<S: System> Device<S> {
     /// Turns the radio off.
     #[doc(alias = "mwlDevShutdown")]
     pub fn shut_down(&self) {
-        if self.calib().rf_type == 2 {
+        if self.calib.header().rf_type == 2 {
             self.rf_command(0xc008);
         }
         self.bbp_write(0x1e, self.bbp_read(0x1e) | 0x3f);
@@ -380,7 +381,8 @@ impl<S: System> Device<S> {
     /// Does nothing if this console may not use the channel.
     #[doc(alias = "mwlDevSetChannel")]
     pub fn set_channel(&self, channel: u32) {
-        let enabled = u32::from(self.calib().enabled_ch_mask).checked_shr(channel).unwrap_or(0);
+        let enabled =
+            u32::from(self.calib.header().enabled_ch_mask).checked_shr(channel).unwrap_or(0);
         if enabled & 1 == 0 {
             return;
         }
@@ -454,7 +456,7 @@ impl<S: System> Device<S> {
     /// Chooses the preamble for frames at 2 Mbps.
     #[doc(alias = "mwlDevSetPreamble")]
     pub fn set_preamble(&self, is_short: bool) {
-        let calib = self.calib();
+        let calib = self.calib.header();
         let base = u16::from_le_bytes([calib.mac_reg_init[20], calib.mac_reg_init[21]]);
         let offset = base.wrapping_add(0x202).wrapping_sub(0x6161);
         let preamble = self.read(W_PREAMBLE);

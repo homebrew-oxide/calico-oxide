@@ -6,9 +6,9 @@ use calico_abi::cp15::CP15_PU_ENABLE;
 use core::arch::asm;
 
 macro_rules! cp15 {
-    ($($get:ident $get_alias:literal, $set:ident $set_alias:literal = $reg:literal;)*) => {
+    ($($(#[$get_meta:meta])* $get:ident, $(#[$set_meta:meta])* $set:ident = $reg:literal;)*) => {
         $(
-            #[doc(alias = $get_alias)]
+            $(#[$get_meta])*
             #[instruction_set(arm::a32)]
             pub fn $get() -> u32 {
                 let value;
@@ -23,7 +23,7 @@ macro_rules! cp15 {
             /// # Safety
             ///
             /// The new configuration has to keep all memory in use accessible and coherent.
-            #[doc(alias = $set_alias)]
+            $(#[$set_meta])*
             #[instruction_set(arm::a32)]
             pub unsafe fn $set(value: u32) {
                 // SAFETY: the caller upholds the requirements.
@@ -37,20 +37,20 @@ macro_rules! cp15 {
 }
 
 cp15! {
-    control "armGetCp15Cr", set_control "armSetCp15Cr" = "c1, c0, 0";
-    dcache_config "armMpuGetDCacheConfig", set_dcache_config "armMpuSetDCacheConfig" = "c2, c0, 0";
-    icache_config "armMpuGetICacheConfig", set_icache_config "armMpuSetICacheConfig" = "c2, c0, 1";
-    wrbuf_config "armMpuGetWrBufConfig", set_wrbuf_config "armMpuSetWrBufConfig" = "c3, c0, 0";
-    data_perm "armMpuGetDataPerm", set_data_perm "armMpuSetDataPerm" = "c5, c0, 2";
-    code_perm "armMpuGetCodePerm", set_code_perm "armMpuSetCodePerm" = "c5, c0, 3";
-    region0 "armMpuGetRegion0", set_region0 "armMpuSetRegion0" = "c6, c0, 0";
-    region1 "armMpuGetRegion1", set_region1 "armMpuSetRegion1" = "c6, c1, 0";
-    region2 "armMpuGetRegion2", set_region2 "armMpuSetRegion2" = "c6, c2, 0";
-    region3 "armMpuGetRegion3", set_region3 "armMpuSetRegion3" = "c6, c3, 0";
-    region4 "armMpuGetRegion4", set_region4 "armMpuSetRegion4" = "c6, c4, 0";
-    region5 "armMpuGetRegion5", set_region5 "armMpuSetRegion5" = "c6, c5, 0";
-    region6 "armMpuGetRegion6", set_region6 "armMpuSetRegion6" = "c6, c6, 0";
-    region7 "armMpuGetRegion7", set_region7 "armMpuSetRegion7" = "c6, c7, 0";
+    #[doc(alias = "armGetCp15Cr")] control, #[doc(alias = "armSetCp15Cr")] set_control = "c1, c0, 0";
+    #[doc(alias = "armMpuGetDCacheConfig")] dcache_config, #[doc(alias = "armMpuSetDCacheConfig")] set_dcache_config = "c2, c0, 0";
+    #[doc(alias = "armMpuGetICacheConfig")] icache_config, #[doc(alias = "armMpuSetICacheConfig")] set_icache_config = "c2, c0, 1";
+    #[doc(alias = "armMpuGetWrBufConfig")] wrbuf_config, #[doc(alias = "armMpuSetWrBufConfig")] set_wrbuf_config = "c3, c0, 0";
+    #[doc(alias = "armMpuGetDataPerm")] data_perm, #[doc(alias = "armMpuSetDataPerm")] set_data_perm = "c5, c0, 2";
+    #[doc(alias = "armMpuGetCodePerm")] code_perm, #[doc(alias = "armMpuSetCodePerm")] set_code_perm = "c5, c0, 3";
+    #[doc(alias = "armMpuGetRegion0")] region0, #[doc(alias = "armMpuSetRegion0")] set_region0 = "c6, c0, 0";
+    #[doc(alias = "armMpuGetRegion1")] region1, #[doc(alias = "armMpuSetRegion1")] set_region1 = "c6, c1, 0";
+    #[doc(alias = "armMpuGetRegion2")] region2, #[doc(alias = "armMpuSetRegion2")] set_region2 = "c6, c2, 0";
+    #[doc(alias = "armMpuGetRegion3")] region3, #[doc(alias = "armMpuSetRegion3")] set_region3 = "c6, c3, 0";
+    #[doc(alias = "armMpuGetRegion4")] region4, #[doc(alias = "armMpuSetRegion4")] set_region4 = "c6, c4, 0";
+    #[doc(alias = "armMpuGetRegion5")] region5, #[doc(alias = "armMpuSetRegion5")] set_region5 = "c6, c5, 0";
+    #[doc(alias = "armMpuGetRegion6")] region6, #[doc(alias = "armMpuSetRegion6")] set_region6 = "c6, c6, 0";
+    #[doc(alias = "armMpuGetRegion7")] region7, #[doc(alias = "armMpuSetRegion7")] set_region7 = "c6, c7, 0";
 }
 
 /// Stops the processor until an interrupt is raised, even while interrupts are masked.

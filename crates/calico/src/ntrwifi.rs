@@ -185,7 +185,7 @@ pub fn init(receive: fn(NetBuf)) -> Result<(), Error> {
     dev.set_callbacks(&Driver);
     STATE.lock().receive = receive;
 
-    let calib = dev.calib();
+    let calib = dev.calib().header();
     shared_field!(EXTRA_INFO, wlmgr_macaddr).write(calib.mac_addr);
     shared_field!(EXTRA_INFO, wlmgr_channel_mask).write(calib.enabled_ch_mask);
     shared_field!(EXTRA_INFO, wlmgr_hdr_headroom_sz).write(TX_HEADROOM as u8);

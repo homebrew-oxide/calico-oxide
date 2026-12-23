@@ -47,7 +47,7 @@ pub struct DivResult {
     pub rem: i32,
 }
 
-#[doc(alias = "svcDivMod")]
+#[doc(alias("svcDivMod", "svcDivModImpl"))]
 pub fn div_mod(num: i32, den: NonZeroI32) -> DivResult {
     // SAFETY: the call only uses registers.
     let (quot, rem) = unsafe { svc::<0x09>(num as u32, den.get() as u32, 0, 0) };

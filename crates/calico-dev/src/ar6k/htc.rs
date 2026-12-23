@@ -109,6 +109,7 @@ wire! {
         pub id: u16,
     }
 
+    #[doc(alias = "Ar6kHtcCtrlCmdReady")]
     pub struct Ar6kHtcCtrlMsgReady = 8 {
         pub hdr: Ar6kHtcCtrlMsgHdr,
         pub credit_count: u16,

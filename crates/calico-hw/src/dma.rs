@@ -122,14 +122,14 @@ const fn immediate(src: DmaMode, unit: u32) -> u32 {
 }
 
 macro_rules! transfers {
-    ($($copy:ident $copy_alias:literal, $fill:ident $fill_alias:literal: $ty:ty = $unit:expr;)*) => {
+    ($($(#[$copy_meta:meta])* $copy:ident, $(#[$fill_meta:meta])* $fill:ident: $ty:ty = $unit:expr;)*) => {
         $(
             /// Starts copying `count` units.
             ///
             /// # Safety
             ///
             /// As for [`start`].
-            #[doc(alias = $copy_alias)]
+            $(#[$copy_meta])*
             pub unsafe fn $copy(ch: usize, dst: *mut $ty, src: *const $ty, count: usize) {
                 let flags = immediate(DmaMode::Increment, $unit);
                 // SAFETY: the caller upholds the requirements.
@@ -141,7 +141,7 @@ macro_rules! transfers {
             /// # Safety
             ///
             /// As for [`start`].
-            #[doc(alias = $fill_alias)]
+            $(#[$fill_meta])*
             pub unsafe fn $fill(ch: usize, dst: *mut $ty, value: $ty, count: usize) {
                 let fill = fill_value(ch);
                 let flags = immediate(DmaMode::Fixed, $unit);
@@ -157,6 +157,12 @@ macro_rules! transfers {
 }
 
 transfers! {
-    start_copy32 "dmaStartCopy32", start_fill32 "dmaStartFill32": u32 = DMA_UNIT_32;
-    start_copy16 "dmaStartCopy16", start_fill16 "dmaStartFill16": u16 = DMA_UNIT_16;
+    #[doc(alias = "dmaStartCopy32")]
+    start_copy32,
+    #[doc(alias = "dmaStartFill32")]
+    start_fill32: u32 = DMA_UNIT_32;
+    #[doc(alias = "dmaStartCopy16")]
+    start_copy16,
+    #[doc(alias = "dmaStartFill16")]
+    start_fill16: u16 = DMA_UNIT_16;
 }

@@ -195,7 +195,7 @@ impl<S: System> Device<S> {
     /// Looks for networks, and stays on each channel for `dwell_ms`.
     #[doc(alias = "mwlMlmeScan")]
     pub fn scan(&mut self, filter: &WlanBssScanFilter, dwell_ms: u32) -> Result<(), Error> {
-        let channel_mask = filter.channel_mask & u32::from(self.calib().enabled_ch_mask);
+        let channel_mask = filter.channel_mask & u32::from(self.calib.header().enabled_ch_mask);
         if dwell_ms < 10 || channel_mask == 0 || filter.ssid().is_none() {
             return Err(Error::InvalidArgument);
         }
@@ -217,7 +217,7 @@ impl<S: System> Device<S> {
     fn scan_next_channel(&mut self) {
         let mut mask = self.scan.filter.channel_mask;
         if mask == 0 {
-            mask = self.callbacks.scan_end(self) & u32::from(self.calib().enabled_ch_mask);
+            mask = self.callbacks.scan_end(self) & u32::from(self.calib.header().enabled_ch_mask);
             if mask == 0 {
                 self.set_mlme(MlmeState::Idle);
                 return;
