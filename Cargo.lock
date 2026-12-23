@@ -26,3 +26,17 @@ dependencies = [
 [[package]]
 name = "calico-sched"
 version = "0.1.0"
+
+[[package]]
+name = "hello-arm7"
+version = "0.1.0"
+dependencies = [
+ "calico",
+]
+
+[[package]]
+name = "hello-arm9"
+version = "0.1.0"
+dependencies = [
+ "calico",
+]

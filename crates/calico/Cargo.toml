@@ -1,0 +1,13 @@
+[package]
+name = "calico"
+description = "System library for the Nintendo DS and DSi: threads, interrupts, inter-processor messages and devices"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# Everything is specific to the console, so other hosts build an empty crate.
+[target.'cfg(target_arch = "arm")'.dependencies]
+calico-abi.workspace = true
+calico-hw.workspace = true
+calico-sched.workspace = true
