@@ -1,0 +1,13 @@
+[package]
+name = "basics-arm9"
+description = "Checks threads, ticks, interrupts, messages and buttons"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+calico.workspace = true

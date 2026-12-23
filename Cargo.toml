@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "examples/hello/*"]
+members = ["crates/*", "examples/*/*"]
 # Each example builds for one of the two processors only.
 default-members = ["crates/*"]
 

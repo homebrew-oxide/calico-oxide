@@ -3,6 +3,20 @@
 version = 4
 
 [[package]]
+name = "basics-arm7"
+version = "0.1.0"
+dependencies = [
+ "calico",
+]
+
+[[package]]
+name = "basics-arm9"
+version = "0.1.0"
+dependencies = [
+ "calico",
+]
+
+[[package]]
 name = "calico"
 version = "0.1.0"
 dependencies = [
