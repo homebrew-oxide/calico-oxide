@@ -17,6 +17,7 @@ pub mod aes;
 pub mod ar6k;
 pub mod dldi;
 pub mod fugu;
+pub mod mwl;
 pub mod netbuf;
 pub mod sdio;
 pub mod sdmmc;
