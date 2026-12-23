@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: ZPL-2.1 */
 /* SPDX-FileCopyrightText: Copyright fincs, devkitPro */
-/* Memory layout of ARM9 programs for DS only, which start at the beginning of main RAM. */
+/* Memory layout of ARM9 programs for DS only, which start at the beginning of main RAM.
+   Pack them with `ndstool -h 0x200`. With the default header size, the loader overwrites the first
+   instructions, because it takes them for the secure area of a game card. */
 
 ENTRY(__ds9_bootstub)
 
