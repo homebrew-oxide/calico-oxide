@@ -14,6 +14,7 @@
 extern crate std;
 
 pub mod aes;
+pub mod ar6k;
 pub mod dldi;
 pub mod fugu;
 pub mod netbuf;

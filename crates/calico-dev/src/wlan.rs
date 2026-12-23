@@ -404,8 +404,8 @@ pub const fn wlan_calc_signal_strength(rssi: u32) -> u32 {
 pub const fn wlan_freq_to_channel(freq_mhz: u32) -> u32 {
     match freq_mhz {
         2484 => 14,
-        ..2484 => freq_mhz.saturating_sub(2407) / 5,
-        ..5000 => 15 + freq_mhz.saturating_sub(2512) / 20,
+        0..2484 => freq_mhz.saturating_sub(2407) / 5,
+        2485..5000 => 15 + freq_mhz.saturating_sub(2512) / 20,
         _ => (freq_mhz - 5000) / 5,
     }
 }
@@ -415,8 +415,8 @@ pub const fn wlan_freq_to_channel(freq_mhz: u32) -> u32 {
 pub const fn wlan_channel_to_freq(ch: u32) -> u32 {
     match ch {
         14 => 2484,
-        ..14 => 2407 + 5 * ch,
-        ..27 => 2512 + 20 * (ch - 15),
+        0..14 => 2407 + 5 * ch,
+        15..27 => 2512 + 20 * (ch - 15),
         _ => 5000 + 5 * ch,
     }
 }

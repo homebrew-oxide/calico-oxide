@@ -215,6 +215,11 @@ impl Card {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn fake(manfid: Manfid) -> Self {
+        Self { port: Port { clock: 0, num: 0, width: 4 }, rca: 1, manfid, revision: 0x11, caps: 0 }
+    }
+
     pub fn port(&self) -> Port {
         self.port
     }

@@ -6,7 +6,7 @@ pub const BLOCK_LEN: usize = 16;
 const MAX_ROUNDS: usize = 14;
 
 const fn double(x: u8) -> u8 {
-    x << 1 ^ (x >> 7) * 0x1b
+    (x << 1) ^ ((x >> 7) * 0x1b)
 }
 
 const SBOX: [u8; 256] = {

@@ -284,16 +284,6 @@ pub(crate) mod fake {
             &mut self.user
         }
     }
-
-    pub struct VecAllocator;
-
-    impl PacketAllocator for VecAllocator {
-        type Packet = VecPacket;
-
-        fn alloc(&self, headroom: usize, len: usize, _: NetBufPool) -> Option<VecPacket> {
-            Some(VecPacket::new(headroom, &vec![0xcc; len]))
-        }
-    }
 }
 
 #[cfg(test)]
