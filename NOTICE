@@ -1,0 +1,7 @@
+calico-oxide is a Rust rewrite of calico.
+
+Upstream: https://github.com/devkitPro/calico
+Based on commit: 81b75e314d57ed1784545e28554e567f26f572f1
+
+This is an altered version and not the original software. The upstream
+license and copyright notices apply and are kept in LICENSE.

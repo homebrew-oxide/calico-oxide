@@ -1,0 +1,3 @@
+[alias]
+build-arm9 = "build --target armv5te-none-eabi -Zbuild-std=core,alloc -Zbuild-std-features=compiler-builtins-mem"
+build-arm7 = "build --target thumbv4t-none-eabi -Zbuild-std=core,alloc -Zbuild-std-features=compiler-builtins-mem"
