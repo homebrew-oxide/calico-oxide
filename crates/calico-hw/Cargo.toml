@@ -11,3 +11,6 @@ links = "calico"
 [target.'cfg(target_arch = "arm")'.dependencies]
 calico-abi.workspace = true
 calico-sched.workspace = true
+
+[target.armv5te-none-eabi.dependencies]
+calico-dev.workspace = true

@@ -13,6 +13,7 @@ repository = "https://github.com/DevYukine/calico-oxide"
 [workspace.dependencies]
 calico-abi = { path = "crates/calico-abi" }
 calico = { path = "crates/calico" }
+calico-dev = { path = "crates/calico-dev" }
 calico-hw = { path = "crates/calico-hw" }
 calico-sched = { path = "crates/calico-sched" }
 

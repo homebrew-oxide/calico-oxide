@@ -90,6 +90,17 @@ pub(crate) unsafe fn clear_range(addr: u32, size: u32) {
     unsafe { __calico_fill32(addr as usize as *mut u32, 0, size as usize) }
 }
 
+/// Addresses of the WRAM between the program and the system area at the end.
+#[cfg(not(target_feature = "v5te"))]
+pub fn free_wram() -> core::ops::Range<u32> {
+    unsafe extern "C" {
+        static __wram_bss_end: [u8; 0];
+        static __sys_start: [u8; 0];
+    }
+    let addr = |symbol: *const [u8; 0]| symbol as usize as u32;
+    addr(&raw const __wram_bss_end)..addr(&raw const __sys_start)
+}
+
 /// Gives a buffer cache lines of its own, which the other processor and DMA need.
 ///
 /// Keep such buffers in statics or on the heap. The stack of the main thread of the ARM9 is in

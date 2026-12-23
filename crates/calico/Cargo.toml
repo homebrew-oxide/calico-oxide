@@ -9,5 +9,6 @@ repository.workspace = true
 # Everything is specific to the console, so other hosts build an empty crate.
 [target.'cfg(target_arch = "arm")'.dependencies]
 calico-abi.workspace = true
+calico-dev.workspace = true
 calico-hw.workspace = true
 calico-sched.workspace = true

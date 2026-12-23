@@ -14,6 +14,7 @@
 #![deny(unsafe_code)]
 
 pub use calico_abi as abi;
+pub use calico_dev as dev;
 pub use calico_hw as hw;
 
 /// Memory map.
@@ -28,6 +29,7 @@ pub use calico_hw::{bios, cell::IrqCell, cpu, dma, irq, mem::CacheAligned, ndma,
 #[cfg(target_feature = "v5te")]
 pub use calico_hw::{cache, cp15};
 
+pub mod blk;
 pub mod debug;
 pub mod env;
 pub mod gbacart;
@@ -44,8 +46,16 @@ pub mod system;
 pub mod thread;
 pub mod tick;
 pub mod timer;
+pub mod tlnc;
 pub mod touch;
 
+#[cfg(target_feature = "v5te")]
+pub mod nitrorom;
+#[cfg(target_feature = "v5te")]
+pub mod ovl;
+
+#[cfg(not(target_feature = "v5te"))]
+pub mod aes;
 #[cfg(not(target_feature = "v5te"))]
 pub mod codec;
 #[cfg(not(target_feature = "v5te"))]
@@ -63,4 +73,8 @@ pub mod rtc;
 #[cfg(not(target_feature = "v5te"))]
 pub mod spi;
 #[cfg(not(target_feature = "v5te"))]
+pub mod tmio;
+#[cfg(not(target_feature = "v5te"))]
 pub mod tsc;
+#[cfg(not(target_feature = "v5te"))]
+pub mod twlblk;

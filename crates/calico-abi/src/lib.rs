@@ -10,7 +10,12 @@
 // Hardware names are kept as they are, and zero-valued fields are spelled out like the others.
 #![allow(non_upper_case_globals, clippy::identity_op, clippy::erasing_op)]
 
+#[cfg(test)]
+extern crate std;
+
 /// Defines a field-less enum with checked conversion from its raw value.
+#[doc(hidden)]
+#[macro_export]
 macro_rules! c_enum {
     ($(#[$meta:meta])* pub enum $name:ident { $($(#[$vmeta:meta])* $variant:ident = $value:expr,)* }) => {
         $(#[$meta])*
@@ -28,7 +33,6 @@ macro_rules! c_enum {
         }
     };
 }
-pub(crate) use c_enum;
 
 /// One plus the index of the lowest set bit, or 0 for 0.
 pub(crate) const fn ffs(x: u32) -> u32 {
@@ -55,6 +59,7 @@ pub mod mic;
 pub mod mm;
 pub mod mm_env;
 pub mod ndma;
+pub mod nitrorom;
 pub mod ntrcard;
 pub mod nvram;
 pub mod packet;

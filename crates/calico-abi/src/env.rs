@@ -13,10 +13,11 @@ macro_rules! layout {
     ($ty:ty, $size:expr $(, $field:ident @ $offset:expr)* $(,)?) => {
         const _: () = {
             assert!(size_of::<$ty>() == $size);
-            $(assert!(offset_of!($ty, $field) == $offset);)*
+            $(assert!(core::mem::offset_of!($ty, $field) == $offset);)*
         };
     };
 }
+pub(crate) use layout;
 
 /// NDS ROM header.
 #[doc(alias = "EnvNdsHeader")]
@@ -573,6 +574,59 @@ impl ScfgBackup {
         (self.other >> 11) as u8
     }
 }
+
+/// `MOD7`
+pub const CRT0_MAGIC_ARM7: u32 = 0x3744_4f4d;
+/// `MOD9`
+pub const CRT0_MAGIC_ARM9: u32 = 0x3944_4f4d;
+
+/// Sections that the startup code moves into place.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+#[repr(C)]
+pub struct Crt0LoadList {
+    pub lma: u32,
+    /// Address of the first [`Crt0LoadListEntry`].
+    pub start: u32,
+    pub end: u32,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+#[repr(C)]
+pub struct Crt0LoadListEntry {
+    pub start: u32,
+    pub end: u32,
+    pub bss_end: u32,
+}
+
+/// Structure right after the first instruction of a program for either processor.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+#[repr(C)]
+pub struct Crt0Header {
+    pub magic: u32,
+    pub flags: u16,
+    pub hdr_sz: u16,
+    pub ll_ntr: Crt0LoadList,
+    pub ll_twl: Crt0LoadList,
+}
+layout!(Crt0Header, 0x20, ll_ntr @ 0x08, ll_twl @ 0x14);
+
+impl Crt0Header {
+    #[doc(alias = "crt0IsValidHeader")]
+    pub const fn is_valid(&self, magic: u32) -> bool {
+        self.magic == magic && self.flags & 1 != 0
+    }
+}
+
+/// Structure of ARM9 programs.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+#[repr(C)]
+pub struct Crt0Header9 {
+    pub base: Crt0Header,
+    pub stack_size: u32,
+    /// Where the loader puts the DLDI driver, or 0.
+    pub dldi_addr: u32,
+}
+layout!(Crt0Header9, 0x28, stack_size @ 0x20, dldi_addr @ 0x24);
 
 /// Text that the ARM7 hands to the ARM9 for debug output.
 #[derive(Clone, Copy)]

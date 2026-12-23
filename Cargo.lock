@@ -7,6 +7,7 @@ name = "calico"
 version = "0.1.0"
 dependencies = [
  "calico-abi",
+ "calico-dev",
  "calico-hw",
  "calico-sched",
 ]
@@ -16,10 +17,18 @@ name = "calico-abi"
 version = "0.1.0"
 
 [[package]]
+name = "calico-dev"
+version = "0.1.0"
+dependencies = [
+ "calico-abi",
+]
+
+[[package]]
 name = "calico-hw"
 version = "0.1.0"
 dependencies = [
  "calico-abi",
+ "calico-dev",
  "calico-sched",
 ]
 

@@ -17,6 +17,8 @@ pub mod chainload;
 #[cfg(target_feature = "v5te")]
 pub mod cp15;
 pub mod cpu;
+#[cfg(target_feature = "v5te")]
+pub mod dldi;
 pub mod dma;
 pub mod irq;
 pub mod kernel;

@@ -45,5 +45,6 @@ extern "C" fn __calico_init() {
     {
         let flags = calico_hw::shared_field!(crate::env::APP_TWL_HEADER, twl_flags2);
         crate::codec::set_dsi_mode(crate::system::is_dsi_mode() && flags.read() & 1 != 0);
+        crate::blk::shelter_dldi();
     }
 }

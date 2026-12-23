@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: ZPL-2.1
 // SPDX-FileCopyrightText: Copyright fincs, devkitPro
 
+/// Size of a sector in bytes.
 pub const BLK_SECTOR_SZ: u32 = 512;
+/// Size of a sector in words.
+pub const BLK_SECTOR_SZ_WORDS: u32 = BLK_SECTOR_SZ / 4;
 
 crate::c_enum! {
     pub enum BlkDevice {

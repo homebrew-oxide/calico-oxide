@@ -3,7 +3,11 @@
 
 pub const AES_BLOCK_SZ: u32 = 0x10;
 
+pub const AES_BLOCK_SZ_WORDS: u32 = AES_BLOCK_SZ / 4;
+
 pub const AES_FIFO_SZ_WORDS: u32 = 0x10;
+
+pub const AES_FIFO_SZ: u32 = AES_FIFO_SZ_WORDS * 4;
 
 pub const AES_MAX_PAYLOAD_SZ: u32 = 0xffff0;
 
@@ -96,5 +100,40 @@ crate::c_enum! {
         CcmDecrypt = 0,
         CcmEncrypt = 1,
         Ctr = 2,
+    }
+}
+
+/// Key, counter or code of the AES engine, with the lowest word first.
+#[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
+#[repr(transparent)]
+pub struct AesBlock(pub [u32; AES_BLOCK_SZ_WORDS as usize]);
+
+impl AesBlock {
+    /// Moves a counter ahead by a number of blocks.
+    #[doc(alias = "aesCtrIncrementIv")]
+    pub const fn add_counter(&mut self, blocks: u32) {
+        let mut carry = blocks;
+        let mut i = 0;
+        while i < self.0.len() {
+            let (sum, overflow) = self.0[i].overflowing_add(carry);
+            self.0[i] = sum;
+            carry = overflow as u32;
+            i += 1;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn counter_carries() {
+        let mut iv = AesBlock([0xffff_fff0, u32::MAX, 7, 1]);
+        iv.add_counter(0x20);
+        assert_eq!(iv.0, [0x10, 0, 8, 1]);
+        let mut iv = AesBlock([u32::MAX; 4]);
+        iv.add_counter(1);
+        assert_eq!(iv.0, [0; 4]);
     }
 }

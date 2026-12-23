@@ -1,0 +1,10 @@
+[package]
+name = "calico-dev"
+description = "SD, SDIO, DLDI and wireless protocols of the Nintendo DS and DSi, without hardware access"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+calico-abi.workspace = true

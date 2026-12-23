@@ -66,7 +66,7 @@ SECTIONS {
 		"crt0 overlaps the bootstub" )
 
 	.dldi : ALIGN(32) {
-		KEEP( *(.dldi) )
+		*(.dldi)
 		. = ALIGN(32);
 	} >dldi AT>lma9 :dldi = 0x00
 
