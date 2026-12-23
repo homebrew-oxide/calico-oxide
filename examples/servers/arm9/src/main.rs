@@ -34,7 +34,8 @@ const RED: u16 = 0x001f;
 
 const TONE_CHANNEL: u32 = sound::FIRST_PSG_CHANNEL;
 
-static NETWORKS: IrqCell<Option<usize>> = IrqCell::new(None);
+/// Table of a finished scan, and the number of networks in it.
+static SCAN: IrqCell<Option<(&'static mut ScanTable, usize)>> = IrqCell::new(None);
 
 fn set_backdrop(color: u16) {
     // SAFETY: palette memory is there while the engine has power, and nothing else uses it.
@@ -92,10 +93,10 @@ fn wait_until(done: impl Fn() -> bool) -> bool {
 fn check_wireless() -> bool {
     static mut TABLE: ScanTable = CacheAligned([WlanBssDesc::EMPTY; WLAN_MAX_BSS_ENTRIES]);
     // SAFETY: this function runs only once.
-    let table = unsafe { &mut *&raw mut TABLE };
+    let mut table = unsafe { &mut *&raw mut TABLE };
 
     wlmgr::set_event_handler(Some(&|event| match event {
-        Event::ScanComplete { count, .. } => NETWORKS.with(|n| *n = Some(count)),
+        Event::ScanComplete { table, count } => SCAN.with(|s| *s = Some((table, count))),
         Event::CommandFailed(command) => {
             let _ = writeln!(EmulatorOutput, "wireless: {command:?} failed");
         }
@@ -103,15 +104,26 @@ fn check_wireless() -> bool {
     }));
     wlmgr::init_default().unwrap();
     wlmgr::start(WlMgrMode::Infrastructure);
-    let started = wait_until(|| wlmgr::state() == WlMgrState::Idle);
+    let is_idle = || wait_until(|| wlmgr::state() == WlMgrState::Idle);
+    is_idle();
     let _ = writeln!(EmulatorOutput, "wireless: state {:?}", wlmgr::state());
-    let finished = started
-        && wlmgr::start_scan(table, &WlanBssScanFilter::default()).is_ok()
-        && wait_until(|| NETWORKS.with(|n| n.is_some()));
-    let networks = NETWORKS.with(|n| *n);
+    let mut networks = None;
+    // One scan can miss an access point.
+    for _ in 0..3 {
+        if !is_idle() || wlmgr::start_scan(table, &WlanBssScanFilter::default()).is_err() {
+            break;
+        }
+        wait_until(|| SCAN.with(|s| s.is_some()));
+        let Some((used, count)) = SCAN.with(|s| s.take()) else { break };
+        networks = Some(count);
+        if count > 0 {
+            break;
+        }
+        table = used;
+    }
     let _ = writeln!(EmulatorOutput, "wireless: networks {networks:?}");
     wlmgr::stop();
-    finished && wait_until(|| wlmgr::state() == WlMgrState::Stopped)
+    networks.is_some() && wait_until(|| wlmgr::state() == WlMgrState::Stopped)
 }
 
 fn main() {
