@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/calico-sched"]
+members = ["crates/calico-abi", "crates/calico-sched"]
 
 [workspace.package]
 version = "0.1.0"
