@@ -68,3 +68,29 @@ crate::c_enum! {
         P160 = 3,
     }
 }
+
+/// Setting of the DS that is closest to a gain in steps of 0.5 dB.
+#[doc(alias = "_pmMicGainToPmic")]
+pub const fn pmic_mic_gain(gain: u32) -> PmicMicGain {
+    use crate::pm::*;
+    if gain < (PM_MIC_GAIN_20 + PM_MIC_GAIN_40) / 2 {
+        PmicMicGain::P20
+    } else if gain < (PM_MIC_GAIN_40 + PM_MIC_GAIN_80) / 2 {
+        PmicMicGain::P40
+    } else if gain < (PM_MIC_GAIN_80 + PM_MIC_GAIN_160) / 2 {
+        PmicMicGain::P80
+    } else {
+        PmicMicGain::P160
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn mic_gain_rounds_to_the_nearest_preset() {
+        let gains = [0, 36, 37, 48, 49, 60, 61, 119].map(|g| pmic_mic_gain(g) as u32);
+        assert_eq!(gains, [0, 0, 1, 1, 2, 2, 3, 3]);
+    }
+}
