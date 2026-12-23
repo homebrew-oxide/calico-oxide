@@ -8,6 +8,8 @@
 #![no_std]
 #![forbid(unsafe_code)]
 
+pub mod ticks;
+
 /// Highest priority. Lower numbers run first.
 #[doc(alias = "THREAD_MAX_PRIO")]
 pub const MAX_PRIO: u8 = 0x00;
