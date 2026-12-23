@@ -13,16 +13,14 @@
 #[cfg(test)]
 extern crate std;
 
-pub mod aes;
 pub mod ar6k;
 pub mod dldi;
+mod dsi_only;
 pub mod fugu;
 pub mod mwl;
 pub mod netbuf;
-pub mod sdio;
-pub mod sdmmc;
-pub mod sha1;
 pub mod tmio;
 pub mod wire;
 pub mod wlan;
-pub mod wpa;
+
+pub use dsi_only::{aes, sdio, sdmmc, sha1, wpa};

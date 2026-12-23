@@ -41,6 +41,9 @@ PROVIDE_HIDDEN( __sp_svc     = __sp_irq + 0x40             );
 PROVIDE_HIDDEN( __irq_flags  = __sp_svc + 0x38             );
 PROVIDE_HIDDEN( __irq_vector = __sp_svc + 0x3c             );
 
+/* The code in .twl is not there in DS mode, so only .dsi_gate may refer to it */
+NOCROSSREFS_TO( .twl .crt0 .itcm .dtcm .main .tdata )
+
 SECTIONS {
 	/* The loader may encrypt the first 2K */
 	.secure : {
@@ -114,6 +117,11 @@ SECTIONS {
 		__init_array_end = .;
 		*(.data .data.*)
 		. = ALIGN(32);
+	} >main AT>lma9 :main = 0xff
+
+	/* Functions that check for DSi mode before they call something in .twl */
+	.dsi_gate : ALIGN(4) {
+		*(.dsi_gate .dsi_gate.*)
 	} >main AT>lma9 :main = 0xff
 
 	__main_start = ADDR(.main);

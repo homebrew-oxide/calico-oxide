@@ -6,7 +6,8 @@
 //! (credits), and what message comes next (lookahead).
 
 use super::{
-    Ar6kEndpoint, Device, ENABLED_INTS, Error, Events, INT_MBOX_DATA, System, padded_len,
+    Ar6kEndpoint, Ar6kHtcSrvStatus, Device, ENABLED_INTS, Error, Events, INT_MBOX_DATA, System,
+    padded_len,
     wmi::{handle_data, handle_event},
 };
 use crate::{
@@ -58,16 +59,6 @@ calico_abi::c_enum! {
         WmiDataBk = 0x0102,
         WmiDataVi = 0x0103,
         WmiDataVo = 0x0104,
-    }
-}
-
-calico_abi::c_enum! {
-    pub enum Ar6kHtcSrvStatus {
-        Success = 0,
-        NotFound = 1,
-        Failed = 2,
-        NoResources = 3,
-        NoMoreEp = 4,
     }
 }
 

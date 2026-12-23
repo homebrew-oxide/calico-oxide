@@ -5,7 +5,7 @@ use super::*;
 use crate::{
     netbuf::{MacAddr, NetBufPool, Packet, fake::VecPacket},
     sdio::Manfid,
-    tmio::{Data, Port, Response},
+    tmio::{self, Data, Port, Response},
 };
 use std::{
     cell::{Cell, RefCell},

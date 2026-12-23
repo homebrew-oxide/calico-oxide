@@ -39,6 +39,10 @@ pub use calico_hw::{cache, cp15};
 pub use calico_hw::{mem::CacheAligned, ndma};
 
 #[cfg(not(calico_gba))]
+#[macro_use]
+mod dsi_only;
+
+#[cfg(not(calico_gba))]
 pub mod blk;
 #[cfg(not(calico_gba))]
 pub mod debug;

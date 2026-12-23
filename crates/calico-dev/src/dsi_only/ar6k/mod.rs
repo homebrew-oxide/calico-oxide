@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: ZPL-2.1
 // SPDX-FileCopyrightText: Copyright fincs, devkitPro
-//! Atheros AR6002, AR6013 and AR6014, the wireless hardware of the DSi.
-//!
-//! The chip runs a firmware that the system loads before it starts a program. The driver only
-//! restarts it. [`Device`] sends commands and packets from any thread, and [`Receiver`] handles
-//! what comes back in a thread of its own.
+//! Driver of the wireless chip, which [`crate::ar6k`] describes.
 
 use crate::{
+    ar6k::{Ar6kHtcSrvStatus, Error},
     netbuf::PacketAllocator,
     sdio::{Card, SDIO_BLOCK_SZ},
-    tmio::{self, Host},
+    tmio::Host,
     wire::{Wire, wire},
 };
 
@@ -37,28 +34,6 @@ pub trait System: PacketAllocator {
 
     /// The chip started over, and has room for `credits` messages.
     fn set_credits(&self, credits: u32);
-}
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Error {
-    Host(tmio::Error),
-    /// The card is a different one.
-    UnknownCard,
-    ResetFailed,
-    /// The chip did not answer in time.
-    Timeout,
-    /// The chip sent something that makes no sense.
-    Protocol,
-    /// A service of the chip is not available.
-    Service(Ar6kHtcSrvStatus),
-    /// The packet is too large or has not enough headroom.
-    InvalidPacket,
-}
-
-impl From<tmio::Error> for Error {
-    fn from(error: tmio::Error) -> Self {
-        Self::Host(error)
-    }
 }
 
 /// Registers of SDIO function 1.

@@ -38,6 +38,38 @@ PROVIDE_HIDDEN( __dma_fill   = __sp_svc + 0x20             );
 PROVIDE_HIDDEN( __irq_flags  = __sp_svc + 0x38             );
 PROVIDE_HIDDEN( __irq_vector = __sp_svc + 0x3c             );
 
+/* The code in .twl is not there in DS mode, so only .dsi_gate may refer to it. This error also comes
+   when the compiler merges a function with an equal one in .twl. -Zmerge-functions=disabled keeps
+   it from doing that. */
+NOCROSSREFS_TO( .twl .crt0 .main .wram .tdata )
+
+/* Code and data that only exist on DSi: everything in Rust modules with the name `dsi_only`.
+   Section names contain the mangled path, also those of generic code that uses their types.
+
+   These sections pick their input first, but are laid out last. The linker shares the veneers for
+   distant calls and for switches to ARM code, and other code must not use those in .twl. It never
+   does, because the linker reuses only what it created for a section further up. */
+SECTIONS {
+	.twl : ALIGN(32) {
+		*(.twl .twl.*)
+		*(.text.*8dsi_only* .rodata.*8dsi_only*)
+		. = ALIGN(32);
+	} >twlwram AT>lma7i :twlwram = 0xff
+
+	/* References to variables are not checked. When only DSi code calls a common function, the
+	   compiler may turn an argument that is always the same into an address here. */
+	.twl.data : ALIGN(32) {
+		*(.data.*8dsi_only*)
+		. = ALIGN(32);
+	} >twlwram AT>lma7i :twlwram = 0xff
+
+	.twl.bss (NOLOAD) : {
+		*(.bss_twl .bss_twl.*)
+		*(.bss.*8dsi_only*)
+		. = ALIGN(4);
+	} >twlwram :twlwram
+} INSERT AFTER .loadlist;
+
 SECTIONS {
 	/* Runs from its load address */
 	.crt0 : {
@@ -46,26 +78,14 @@ SECTIONS {
 		. = ALIGN(32);
 	} >lma7 :crt0 = 0xff
 
-	/* Code and data that only exist on DSi */
-	.twl : ALIGN(32) {
-		*(.twl .twl.*)
-		. = ALIGN(32);
-	} >twlwram AT>lma7i :twlwram = 0xff
-
-	__twl_lma   = LOADADDR(.twl);
-	__twl_start = ADDR(.twl);
-	__twl_end   = ADDR(.twl) + SIZEOF(.twl);
-
-	.twl.bss (NOLOAD) : {
-		*(.bss_twl .bss_twl.*)
-		. = ALIGN(4);
-	} >twlwram :twlwram
-
-	__twl_bss_end = ADDR(.twl.bss) + SIZEOF(.twl.bss);
-
 	/* Main RAM, for code that does not have to be fast */
 	.main : ALIGN(32) {
 		*(.main .main.*)
+		/* Startup, text formatting, panics, strings, and the setup of the wireless hardware */
+		*(.text.*9calico_hw5start4arm7* .text.__calico_init)
+		*(.text.*4core3fmt* .text.*4core9panicking*)
+		*(.rodata..Lanon.* .rodata.str*)
+		*(.text.*10calico_dev3mwl4base* .text.*10calico_dev3mwl4mgmt* .text.*10calico_dev3mwl5calib*)
 		. = ALIGN(32);
 	} >main AT>lma7 :main = 0xff
 
@@ -95,6 +115,11 @@ SECTIONS {
 		*(.dtcm .dtcm.*)
 		*(.data .data.*)
 		. = ALIGN(32);
+	} >wram AT>lma7 :wram = 0xff
+
+	/* Functions that check for DSi mode before they call something in .twl */
+	.dsi_gate : ALIGN(4) {
+		*(.dsi_gate .dsi_gate.*)
 	} >wram AT>lma7 :wram = 0xff
 
 	__wram_start = ADDR(.wram);
@@ -140,6 +165,12 @@ SECTIONS {
 	__loadlist_lma   = __main_lma;
 	__loadlist_start = LOADADDR(.loadlist);
 	__loadlist_end   = LOADADDR(.loadlist) + SIZEOF(.loadlist);
+
+	__twl_lma     = LOADADDR(.twl);
+	__twl_start   = ADDR(.twl);
+	__twl_end     = ADDR(.twl.data) + SIZEOF(.twl.data);
+	__twl_bss_end = ADDR(.twl.bss) + SIZEOF(.twl.bss);
+	ASSERT( __twl_lma + SIZEOF(.twl) == LOADADDR(.twl.data), "gap in the DSi sections" )
 
 	.twl.loadlist : {
 		LONG(__twl_start)

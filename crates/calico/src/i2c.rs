@@ -2,8 +2,10 @@
 // SPDX-FileCopyrightText: Copyright fincs, devkitPro
 //! I2C bus of the DSi, which connects the microcontroller for power and buttons.
 
-use crate::sync::{Mutex, MutexGuard};
-use calico_hw::{bios, regs::*};
+use crate::{
+    dsi_only::i2c as imp,
+    sync::{Mutex, MutexGuard},
+};
 
 pub use calico_abi::i2c::I2cDevice;
 
@@ -14,13 +16,9 @@ struct State {
 #[doc(alias = "g_i2cMutex")]
 static I2C: Mutex<State> = Mutex::new(State { mcu_delay: 0 });
 
-/// The device did not answer after several attempts.
+/// The device did not answer after several attempts. In DS mode, none does.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct NoAnswer;
-
-const ATTEMPTS: usize = 8;
-
-const STOP: u8 = 0xc5;
 
 /// Exclusive use of the bus. Dropping it releases the bus.
 #[doc(alias = "i2cUnlock")]
@@ -32,47 +30,6 @@ pub struct I2cBus {
 #[doc(alias = "i2cLock")]
 pub fn lock() -> I2cBus {
     I2cBus { state: I2C.lock() }
-}
-
-fn wait_busy() {
-    while REG_I2C_CNT.read() & 0x80 != 0 {}
-}
-
-fn acknowledged() -> bool {
-    wait_busy();
-    REG_I2C_CNT.read() & 0x10 != 0
-}
-
-fn pause(delay: i32) {
-    wait_busy();
-    if delay > 0 {
-        bios::wait_by_loop(delay);
-    }
-}
-
-fn select_device(address: u8) -> bool {
-    wait_busy();
-    REG_I2C_DATA.write(address);
-    REG_I2C_CNT.write(0xc2);
-    acknowledged()
-}
-
-fn select_register(reg: u8, delay: i32) -> bool {
-    pause(delay);
-    REG_I2C_DATA.write(reg);
-    REG_I2C_CNT.write(0xc0);
-    acknowledged()
-}
-
-fn stop(read: bool, delay: i32) {
-    let flags = u8::from(read) << 5;
-    if delay != 0 {
-        REG_I2C_CNT.write(flags | 0xc0);
-        pause(delay);
-        REG_I2C_CNT.write(STOP);
-    } else {
-        REG_I2C_CNT.write(flags | 0xc1);
-    }
 }
 
 impl I2cBus {
@@ -89,36 +46,21 @@ impl I2cBus {
 
     #[doc(alias = "i2cWriteRegister8")]
     pub fn write(&mut self, device: I2cDevice, reg: u8, data: u8) -> Result<(), NoAnswer> {
-        let delay = self.delay(device);
-        for _ in 0..ATTEMPTS {
-            if select_device(device as u8) && select_register(reg, delay) {
-                pause(delay);
-                REG_I2C_DATA.write(data);
-                stop(false, delay);
-                if acknowledged() {
-                    return Ok(());
-                }
-            }
-            REG_I2C_CNT.write(STOP);
-        }
-        Err(NoAnswer)
+        write(self.delay(device), device, reg, data)
     }
 
     #[doc(alias = "i2cReadRegister8")]
     pub fn read(&mut self, device: I2cDevice, reg: u8) -> Result<u8, NoAnswer> {
-        let delay = self.delay(device);
-        for _ in 0..ATTEMPTS {
-            if select_device(device as u8) && select_register(reg, delay) {
-                pause(delay);
-                if select_device(device as u8 | 1) {
-                    pause(delay);
-                    stop(true, delay);
-                    wait_busy();
-                    return Ok(REG_I2C_DATA.read());
-                }
-            }
-            REG_I2C_CNT.write(STOP);
-        }
-        Err(NoAnswer)
+        read(self.delay(device), device, reg)
     }
+}
+
+dsi_gates! {
+    fn write(delay: i32, device: I2cDevice, reg: u8, data: u8) -> Result<(), NoAnswer> {
+        imp::write(delay, device, reg, data)
+    } else { Err(NoAnswer) }
+
+    fn read(delay: i32, device: I2cDevice, reg: u8) -> Result<u8, NoAnswer> {
+        imp::read(delay, device, reg)
+    } else { Err(NoAnswer) }
 }

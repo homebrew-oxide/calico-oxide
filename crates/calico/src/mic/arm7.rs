@@ -4,6 +4,7 @@
 use super::MicMode;
 use crate::{
     codec,
+    dsi_only::mic as imp,
     pxi::{self, Channel},
     spi,
     sync::Mailbox,
@@ -21,7 +22,7 @@ use calico_abi::{
 };
 use calico_hw::{cell::IrqCell, cpu::IrqGuard, irq, ndma, regs::*};
 
-const DMA_CHANNEL: usize = 0;
+pub(crate) const DMA_CHANNEL: usize = 0;
 const TIMER: usize = 0;
 
 /// Marks the address of a finished buffer among the commands.
@@ -74,7 +75,7 @@ pub fn start_server(thread_prio: u8) -> Result<(), SpawnError> {
     thread::spawn(&STACK, thread_prio, serve).map(drop)
 }
 
-fn start_micex(rate_div: u32, flags: u32) {
+pub(crate) fn start_micex(rate_div: u32, flags: u32) {
     REG_MICEX_CNT.write(MICEX_CNT_CLEAR_FIFO as u16);
     REG_MICEX_CNT.write((flags | micex_cnt_rate_div(rate_div) | MICEX_CNT_ENABLE) as u16);
 }
@@ -84,24 +85,24 @@ fn read_sample_ds() -> Option<u16> {
     Some(tsc::read_channel12(&mut bus, TscChannel::AUX) << 4 ^ 0x8000)
 }
 
-fn read_sample_dsi() -> Option<u16> {
-    if u32::from(REG_MICEX_CNT.read()) & MICEX_CNT_FIFO_EMPTY != 0 {
-        return None;
-    }
-    let sample = REG_MICEX_DATA.read() as u16;
-    REG_MICEX_CNT.write(0);
-    start_micex(0, 0);
-    Some(sample)
-}
-
 /// Goes on to the next buffer, and returns its address or 0.
-fn finish_buffer() -> u32 {
+pub(crate) fn finish_buffer() -> u32 {
     let (finished, next) = STATE.with(|s| {
         core::mem::swap(&mut s.front, &mut s.back);
         (s.back, s.front)
     });
     MAILBOX.try_send(FINISHED | finished);
     next
+}
+
+dsi_gates! {
+    fn read_sample_dsi() -> Option<u16> {
+        imp::read_sample()
+    } else { None }
+
+    fn on_dma() {
+        imp::on_dma()
+    } else {}
 }
 
 fn on_timer() {
@@ -128,21 +129,6 @@ fn on_timer() {
     if is_full && finish_buffer() == 0 {
         irq::disable(IRQ_TIMER0);
         timer_control(TIMER).write(0);
-    }
-}
-
-fn on_dma() {
-    match finish_buffer() {
-        0 => {
-            irq::disable(IRQ_NDMA0);
-            REG_MICEX_CNT.write(0);
-        }
-        // SAFETY: the ARM9 reserved the buffer for recordings, and the size stays the same.
-        #[allow(unsafe_code)]
-        next => unsafe {
-            ndma::dest(DMA_CHANNEL).write(next);
-            ndma::control(DMA_CHANNEL).modify(|v| v | NDMA_START);
-        },
     }
 }
 

@@ -28,35 +28,13 @@ pub fn set_card_power(on: bool) -> bool {
     pxi::send_and_receive(pxi::Channel::Power, msg.0) != 0
 }
 
-/// Switches the power of the DS cartridge slot. Returns `false` where that is not possible.
-///
-/// After switching it on, the owner of the slot still has to end the reset of the card.
 #[cfg(not(target_feature = "v5te"))]
-#[doc(alias = "scfgSetMcPower")]
-pub fn set_card_power(on: bool) -> bool {
-    use crate::thread::sleep_us;
-    use calico_hw::regs::REG_SCFG_MC;
-
-    if !is_present() {
-        return false;
-    }
-    let state = || u32::from(REG_SCFG_MC.read()) & SCFG_MC_POWER_MASK;
-    let set = |state| REG_SCFG_MC.modify(|v| v & !(SCFG_MC_POWER_MASK as u16) | state as u16);
-    while state() == SCFG_MC_POWER_OFF_REQ {
-        sleep_us(1000);
-    }
-    if on && state() == SCFG_MC_POWER_OFF {
-        sleep_us(1000);
-        set(SCFG_MC_POWER_ON_REQ);
-        sleep_us(10_000);
-        set(SCFG_MC_POWER_ON);
-        // The card needs this long before its reset may end.
-        sleep_us(27_000);
-    } else if !on && state() == SCFG_MC_POWER_ON {
-        set(SCFG_MC_POWER_OFF_REQ);
-        while state() != SCFG_MC_POWER_OFF {
-            sleep_us(1000);
-        }
-    }
-    true
+dsi_gates! {
+    /// Switches the power of the DS cartridge slot. Returns `false` where that is not possible.
+    ///
+    /// After switching it on, the owner of the slot still has to end the reset of the card.
+    #[doc(alias = "scfgSetMcPower")]
+    pub fn set_card_power(on: bool) -> bool {
+        crate::dsi_only::scfg::set_card_power(on)
+    } else { false }
 }

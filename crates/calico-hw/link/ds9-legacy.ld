@@ -67,7 +67,7 @@ SECTIONS {
 		*(.text.hot .text.hot.*)
 		*(.text .text.*)
 		*(.rodata .rodata.*)
-		*(.twl .twl.*)
+		*(.twl .twl.* .dsi_gate .dsi_gate.*)
 		. = ALIGN(4);
 		__init_array_start = .;
 		KEEP( *(SORT_BY_INIT_PRIORITY(.init_array.*)) )
