@@ -36,6 +36,7 @@ impl I2cBus {
     fn delay(&self, device: I2cDevice) -> i32 {
         match device {
             I2cDevice::MCU => self.state.mcu_delay,
+            _ => 0,
         }
     }
 
