@@ -90,6 +90,14 @@ pub(crate) unsafe fn clear_range(addr: u32, size: u32) {
     unsafe { __calico_fill32(addr as usize as *mut u32, 0, size as usize) }
 }
 
+/// Gives a buffer cache lines of its own, which the other processor and DMA need.
+///
+/// Keep such buffers in statics or on the heap. The stack of the main thread of the ARM9 is in
+/// DTCM, where nothing else reaches it.
+#[derive(Clone, Copy, Default, Debug)]
+#[repr(C, align(32))]
+pub struct CacheAligned<T>(pub T);
+
 /// Structure at a fixed address of shared main RAM.
 ///
 /// Both processors use this memory, so every access is volatile and copies whole values.

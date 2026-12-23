@@ -24,17 +24,20 @@ pub mod mm {
     pub use calico_abi::mm::arm9::*;
     pub use calico_abi::mm::*;
 }
-pub use calico_hw::{bios, cell::IrqCell, cpu, dma, irq, ndma, regs};
+pub use calico_hw::{bios, cell::IrqCell, cpu, dma, irq, mem::CacheAligned, ndma, regs};
 #[cfg(target_feature = "v5te")]
 pub use calico_hw::{cache, cp15};
 
 pub mod debug;
 pub mod env;
+pub mod gbacart;
 pub mod keypad;
 pub mod lcd;
+pub mod ntrcard;
 pub mod pm;
 pub mod pxi;
 pub mod scfg;
+pub mod smutex;
 pub mod start;
 pub mod sync;
 pub mod system;

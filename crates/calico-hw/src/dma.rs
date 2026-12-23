@@ -108,6 +108,11 @@ pub unsafe fn start(ch: usize, dst: u32, src: u32, count: usize, flags: u32) {
     }
 }
 
+/// Bits of the control register that select what starts a transfer.
+pub const fn timing(timing: DmaTiming) -> u32 {
+    dma_timing(timing as u32)
+}
+
 const fn immediate(src: DmaMode, unit: u32) -> u32 {
     dma_mode_dst(DmaMode::Increment as u32)
         | dma_mode_src(src as u32)

@@ -8,6 +8,13 @@ use calico_abi::{io::*, mm::MM_IO};
 #[derive(Clone, Copy)]
 pub struct Reg<T>(*mut T);
 
+impl<T> Reg<T> {
+    /// Bus address, for DMA.
+    pub fn addr(self) -> u32 {
+        self.0 as usize as u32
+    }
+}
+
 impl<T: Copy> Reg<T> {
     /// # Safety
     ///
@@ -60,6 +67,17 @@ regs! {
     REG_PXI_SEND: u32 = IO_PXI_SEND;
     REG_PXI_RECV: u32 = IO_PXI_RECV;
     REG_EXMEMCNT: u16 = IO_EXMEMCNT;
+
+    REG_NTRCARD_CNT: u16 = IO_NTRCARD_CNT;
+    REG_NTRCARD_SPIDATA: u16 = IO_NTRCARD_SPIDATA;
+    REG_NTRCARD_ROMCNT: u32 = IO_NTRCARD_ROMCNT;
+    REG_NTRCARD_ROMCMD_HI: u32 = IO_NTRCARD_ROMCMD;
+    REG_NTRCARD_ROMCMD_LO: u32 = IO_NTRCARD_ROMCMD + 4;
+    REG_NTRCARD_SEED0_LO: u32 = IO_NTRCARD_SEED0_LO;
+    REG_NTRCARD_SEED1_LO: u32 = IO_NTRCARD_SEED1_LO;
+    REG_NTRCARD_SEED0_HI: u16 = IO_NTRCARD_SEED0_HI;
+    REG_NTRCARD_SEED1_HI: u16 = IO_NTRCARD_SEED1_HI;
+    REG_NTRCARD_FIFO: u32 = IO_NTRCARD_FIFO;
 
     /// Character output of the no$gba debugger, which other emulators have as well.
     REG_EMULATOR_CHAR: u8 = 0xff_fa1c;
