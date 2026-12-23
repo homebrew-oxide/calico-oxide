@@ -361,7 +361,8 @@ mod arm9 {
 
     pub(super) fn sleep() {
         let guard = IrqGuard::new();
-        let enabled = irq::replace_enabled(IRQ_PXI_RECV | IRQ_TIMER2);
+        let enabled = irq::enabled();
+        irq::replace_enabled(enabled & (IRQ_PXI_RECV | IRQ_TIMER2));
         let powcnt = REG_POWCNT.read();
         if u32::from(powcnt) & POWCNT_LCD != 0 {
             REG_POWCNT.write(powcnt & !(POWCNT_LCD as u16));
