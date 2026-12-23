@@ -11,7 +11,11 @@ use crate::{
     kernel,
     regs::Reg,
 };
-use calico_abi::{io::*, psr::*};
+#[cfg(calico_gba)]
+use calico_abi::gba::io::*;
+#[cfg(not(calico_gba))]
+use calico_abi::io::*;
+use calico_abi::psr::*;
 use core::{arch::global_asm, marker::PhantomData};
 
 #[doc(alias = "IrqMask")]
@@ -20,29 +24,57 @@ pub type Mask = u32;
 pub type Handler = fn();
 
 /// Number of interrupts, including those of the second controller of the ARM7.
-pub const HANDLERS: usize = if cfg!(target_feature = "v5te") { 32 } else { 64 };
+pub const HANDLERS: usize = if cfg!(calico_gba) {
+    16
+} else if cfg!(target_feature = "v5te") {
+    32
+} else {
+    64
+};
 
 static TABLE: IrqCell<[Option<Handler>; HANDLERS]> = IrqCell::new([None; HANDLERS]);
 
+#[cfg(calico_gba)]
+type Word = u16;
+#[cfg(not(calico_gba))]
+type Word = u32;
+
 /// Register of the interrupt controller. The kernel relies on these, so they are not public.
-const fn controller(offset: u32) -> Reg<u32> {
-    // SAFETY: only called with the offsets of the registers below. Handlers are safe functions
-    // and the dispatcher copes with interrupts that have none.
-    unsafe { Reg::at(offset) }
+struct Controller(Reg<Word>);
+
+impl Controller {
+    const fn at(offset: u32) -> Self {
+        // SAFETY: only called with the offsets of the registers below. Handlers are safe functions
+        // and the dispatcher copes with interrupts that have none.
+        Self(unsafe { Reg::at(offset) })
+    }
+
+    fn read(&self) -> u32 {
+        #[allow(clippy::useless_conversion, reason = "registers of the GBA are smaller")]
+        self.0.read().into()
+    }
+
+    fn write(&self, value: u32) {
+        self.0.write(value as Word);
+    }
+
+    fn modify(&self, f: impl FnOnce(u32) -> u32) {
+        self.write(f(self.read()));
+    }
 }
 
-const REG_IME: Reg<u32> = controller(IO_IME);
-const REG_IE: Reg<u32> = controller(IO_IE);
-const REG_IF: Reg<u32> = controller(IO_IF);
-#[cfg(not(target_feature = "v5te"))]
-const REG_IE2: Reg<u32> = controller(calico_abi::io::arm7::IO_IE2);
-#[cfg(not(target_feature = "v5te"))]
-const REG_IF2: Reg<u32> = controller(calico_abi::io::arm7::IO_IF2);
+const REG_IME: Controller = Controller::at(IO_IME);
+const REG_IE: Controller = Controller::at(IO_IE);
+const REG_IF: Controller = Controller::at(IO_IF);
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
+const REG_IE2: Controller = Controller::at(calico_abi::io::arm7::IO_IE2);
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
+const REG_IF2: Controller = Controller::at(calico_abi::io::arm7::IO_IF2);
 
 pub(crate) fn init(_dsi_mode: bool) {
     REG_IE.write(0);
     REG_IF.write(!0);
-    #[cfg(not(target_feature = "v5te"))]
+    #[cfg(not(any(target_feature = "v5te", calico_gba)))]
     if _dsi_mode {
         REG_IE2.write(0);
         REG_IF2.write(!0);
@@ -88,7 +120,7 @@ impl Drop for ControllerGuard {
 
 fn set_range(first: usize, mask: Mask, handler: Option<Handler>) {
     TABLE.with(|table| {
-        for (i, slot) in table[first..first + 32].iter_mut().enumerate() {
+        for (i, slot) in table[first..].iter_mut().take(32).enumerate() {
             if mask >> i & 1 != 0 {
                 *slot = handler;
             }
@@ -144,7 +176,7 @@ pub fn acknowledge(mask: Mask) {
 }
 
 /// Second interrupt controller, which only exists in DSi mode.
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod second {
     use super::*;
 
@@ -192,23 +224,26 @@ pub mod second {
 }
 
 unsafe extern "C" {
-    static mut __irq_flags: u32;
-    #[cfg(not(target_feature = "v5te"))]
+    static mut __irq_flags: Word;
+    #[cfg(not(any(target_feature = "v5te", calico_gba)))]
     static mut __irq_flags2: u32;
 }
 
 /// Interrupts that were handled since the last wait for them. The BIOS uses the same words.
 pub(crate) fn update_flags(bank: usize, f: impl FnOnce(u32) -> u32) {
-    #[cfg(target_feature = "v5te")]
+    #[cfg(any(target_feature = "v5te", calico_gba))]
     let flags = {
         debug_assert!(bank == 0);
         &raw mut __irq_flags
     };
-    #[cfg(not(target_feature = "v5te"))]
+    #[cfg(not(any(target_feature = "v5te", calico_gba)))]
     let flags = if bank == 0 { &raw mut __irq_flags } else { &raw mut __irq_flags2 };
     cpu::without_irqs(|| {
         // SAFETY: the linker script reserves the words, and nothing else runs meanwhile.
-        unsafe { flags.write_volatile(f(flags.read_volatile())) }
+        #[allow(clippy::useless_conversion, reason = "the flags of the GBA are smaller")]
+        unsafe {
+            flags.write_volatile(f(flags.read_volatile().into()) as Word);
+        }
     });
 }
 
@@ -217,7 +252,7 @@ fn next_pending() -> Option<(usize, u32)> {
     if pending != 0 {
         return Some((0, pending));
     }
-    #[cfg(not(target_feature = "v5te"))]
+    #[cfg(not(any(target_feature = "v5te", calico_gba)))]
     {
         // Reads as 0 in DS mode.
         let pending = REG_IE2.read() & REG_IF2.read();
@@ -230,13 +265,16 @@ fn next_pending() -> Option<(usize, u32)> {
 
 /// Handles the pending interrupt with the lowest number. Returns the contexts to load (low word)
 /// and to save (high word), or 0 when the interrupted thread continues.
-#[cfg_attr(target_feature = "v5te", unsafe(link_section = ".itcm.calico_dispatch"))]
+#[cfg_attr(
+    any(target_feature = "v5te", calico_gba),
+    unsafe(link_section = ".itcm.calico_dispatch")
+)]
 #[instruction_set(arm::a32)]
 extern "C" fn dispatch() -> u64 {
     let Some((bank, pending)) = next_pending() else { return 0 };
     let id = pending.trailing_zeros();
     let bit = 1 << id;
-    #[cfg(not(target_feature = "v5te"))]
+    #[cfg(not(any(target_feature = "v5te", calico_gba)))]
     if bank == 1 {
         REG_IF2.write(bit);
     }
@@ -251,7 +289,7 @@ extern "C" fn dispatch() -> u64 {
     kernel::finish_irq(bank, bit)
 }
 
-// The ARM9 vector leads here directly. On the ARM7 the BIOS has already saved the same registers
+// The ARM9 vector leads here directly. On the ARM7 and the GBA the BIOS has already saved the same registers
 // and calls this like a function.
 global_asm!(
     ".section .itcm.calico_irq_entry, \"ax\", %progbits",

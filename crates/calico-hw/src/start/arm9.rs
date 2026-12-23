@@ -3,7 +3,14 @@
 
 use super::*;
 use crate::regs::REG_EXMEMCNT;
-use calico_abi::{cp15::*, mm::arm9::*, mm_env::*, system::*};
+use calico_abi::{
+    cp15::*,
+    io::*,
+    mm::{arm9::*, *},
+    mm_env::*,
+    system::*,
+};
+use core::arch::global_asm;
 
 const CR_BOOT: u32 = CP15_CR_SB1 | CP15_CR_ALT_VECTORS;
 const CR_RUN: u32 =

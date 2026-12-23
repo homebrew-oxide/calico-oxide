@@ -7,8 +7,8 @@ use crate::{
     mem::{APP_TWL_HEADER, ARGV_HEADER, TWL_DEVICE_LIST, clear_range},
     regs::{REG_GPIO_CNT, REG_GPIO_IRQ, REG_PXI_SEND, REG_RCNT},
 };
-use calico_abi::{env::*, gpio::*, mm_env::*};
-use core::mem::offset_of;
+use calico_abi::{env::*, gpio::*, io::*, mm::*, mm_env::*};
+use core::{arch::global_asm, mem::offset_of};
 
 global_asm!(
     ".section .bootstub, \"ax\", %progbits",

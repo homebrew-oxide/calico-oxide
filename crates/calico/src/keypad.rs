@@ -9,14 +9,19 @@ use calico_hw::regs::REG_KEYINPUT;
 
 pub use calico_abi::keypad::*;
 
-fn main_keys() -> u16 {
+/// The buttons that every processor sees: all but X, Y and the hinge.
+#[doc(alias = "keypadGetInState")]
+pub fn main_keys() -> u16 {
     !REG_KEYINPUT.read() & KEY_MASK as u16
 }
 
 /// Buttons that are held right now, as `KEY_*` bits.
 #[doc(alias = "keypadGetState")]
 pub fn state() -> u16 {
-    main_keys() | ext_state()
+    #[cfg(calico_gba)]
+    return main_keys();
+    #[cfg(not(calico_gba))]
+    return main_keys() | ext_state();
 }
 
 /// Reads the buttons into `keypad`.
@@ -31,9 +36,9 @@ fn ext_state() -> u16 {
     shared_field!(TRANSFER, keypad_ext).read()
 }
 
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub use arm7::*;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 mod arm7 {
     use super::*;
     use crate::{

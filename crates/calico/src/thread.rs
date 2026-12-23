@@ -148,7 +148,7 @@ pub fn wait_irq(next: bool, mask: u32) -> u32 {
 }
 
 /// Like [`wait_irq`], for the second interrupt controller.
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 #[doc(alias = "threadIrqWait2")]
 pub fn wait_irq2(next: bool, mask: u32) -> u32 {
     kernel::wait_irq(1, next, mask)

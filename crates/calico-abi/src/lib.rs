@@ -3,7 +3,8 @@
 //! Constants, layouts and encodings shared by the two processors of the Nintendo DS.
 //!
 //! Register constants keep their hardware names. Values that differ between the processors live
-//! in the `arm7` and `arm9` submodules, so both sets can be used and tested on any host.
+//! in the `arm7` and `arm9` submodules, so both sets can be used and tested on any host. The values
+//! of the Game Boy Advance are in [`gba`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -47,6 +48,7 @@ pub mod cp15;
 pub mod dma;
 pub mod env;
 mod env_consts;
+pub mod gba;
 pub mod gbacart;
 pub mod gpio;
 pub mod i2c;

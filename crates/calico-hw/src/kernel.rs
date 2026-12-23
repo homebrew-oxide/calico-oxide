@@ -101,13 +101,14 @@ global_asm!(
     "mov r0, #0",
     "mcr p15, 0, r0, c7, c0, 4",
     ".else",
-    "swi 0x060000",
+    "swi {halt} << 16",
     ".endif",
     "b __calico_idle",
     ".pool",
     masked_svc = const ARM_PSR_I | ARM_PSR_F | ARM_PSR_MODE_SVC,
     thread_pointer = sym THREAD_POINTER,
     arm9 = const cfg!(target_feature = "v5te") as u32,
+    halt = const if cfg!(calico_gba) { 0x02 } else { 0x06 },
 );
 
 unsafe extern "C" {

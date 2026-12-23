@@ -2,9 +2,15 @@
 // SPDX-FileCopyrightText: Copyright fincs, devkitPro
 //! Timing of the LCDs.
 
+#[cfg(calico_gba)]
+use calico_abi::gba::lcd::*;
+#[cfg(not(calico_gba))]
 use calico_abi::lcd::*;
 use calico_hw::{cpu::IrqGuard, regs::*};
 
+#[cfg(calico_gba)]
+pub use calico_abi::gba::lcd::{LCD_HEIGHT, LCD_WIDTH};
+#[cfg(not(calico_gba))]
 pub use calico_abi::lcd::{LCD_HEIGHT, LCD_WIDTH};
 
 /// Changes which events raise interrupts, as `DISPSTAT_IE_*` bits.

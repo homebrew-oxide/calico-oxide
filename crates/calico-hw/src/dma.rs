@@ -1,21 +1,27 @@
 // SPDX-License-Identifier: ZPL-2.1
 // SPDX-FileCopyrightText: Copyright fincs, devkitPro
-//! DMA channels of the DS.
+//! DMA channels.
 //!
 //! DMA cannot reach the tightly coupled memory of the ARM9 and does not see its data cache.
 
 use crate::regs::Reg;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 use calico_abi::dma::arm7::*;
 #[cfg(target_feature = "v5te")]
 use calico_abi::dma::arm9::*;
-use calico_abi::{dma::*, io::*};
+#[cfg(not(calico_gba))]
+use calico_abi::dma::*;
+#[cfg(calico_gba)]
+use calico_abi::gba::dma::*;
+use calico_abi::io::*;
 
 pub use calico_abi::dma::DmaMode;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub use calico_abi::dma::arm7::DmaTiming;
 #[cfg(target_feature = "v5te")]
 pub use calico_abi::dma::arm9::DmaTiming;
+#[cfg(calico_gba)]
+pub use calico_abi::gba::dma::DmaTiming;
 
 /// Source address register.
 ///

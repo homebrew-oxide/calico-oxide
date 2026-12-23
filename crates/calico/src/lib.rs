@@ -6,6 +6,10 @@
 //! run it on the ARM7, and link it with `-Tds9.ld` or `-Tds7.ld`. Both processors need a program:
 //! they wait for each other during startup, and the ARM7 serves most devices for the ARM9.
 //!
+//! With `--cfg calico_gba` in the compiler flags, the crate supports the Game Boy Advance instead:
+//! threads, interrupts, ticks, timers, DMA, the keypad and the LCD. Link such programs with
+//! `-Tgba-cart.ld` or `-Tgba-mb.ld`.
+//!
 //! The crate is empty on other targets. The parts that do not depend on the hardware live in
 //! [`calico_abi`] and [`calico_sched`] and work everywhere.
 
@@ -19,38 +23,59 @@ pub use calico_hw as hw;
 
 /// Memory map.
 pub mod mm {
-    #[cfg(not(target_feature = "v5te"))]
+    #[cfg(calico_gba)]
+    pub use calico_abi::gba::mm::*;
+    #[cfg(not(any(target_feature = "v5te", calico_gba)))]
     pub use calico_abi::mm::arm7::*;
     #[cfg(target_feature = "v5te")]
     pub use calico_abi::mm::arm9::*;
+    #[cfg(not(calico_gba))]
     pub use calico_abi::mm::*;
 }
-pub use calico_hw::{bios, cell::IrqCell, cpu, dma, irq, mem::CacheAligned, ndma, regs};
+pub use calico_hw::{bios, cell::IrqCell, cpu, dma, irq, regs};
 #[cfg(target_feature = "v5te")]
 pub use calico_hw::{cache, cp15};
+#[cfg(not(calico_gba))]
+pub use calico_hw::{mem::CacheAligned, ndma};
 
+#[cfg(not(calico_gba))]
 pub mod blk;
+#[cfg(not(calico_gba))]
 pub mod debug;
+#[cfg(not(calico_gba))]
 pub mod env;
+#[cfg(not(calico_gba))]
 pub mod gbacart;
 pub mod keypad;
 pub mod lcd;
+#[cfg(not(calico_gba))]
 pub mod mic;
+#[cfg(not(calico_gba))]
 pub mod netbuf;
+#[cfg(not(calico_gba))]
 pub mod ntrcard;
+#[cfg(not(calico_gba))]
 pub mod pm;
+#[cfg(not(calico_gba))]
 pub mod pxi;
+#[cfg(not(calico_gba))]
 pub mod scfg;
+#[cfg(not(calico_gba))]
 pub mod smutex;
+#[cfg(not(calico_gba))]
 pub mod sound;
 pub mod start;
 pub mod sync;
+#[cfg(not(calico_gba))]
 pub mod system;
 pub mod thread;
 pub mod tick;
 pub mod timer;
+#[cfg(not(calico_gba))]
 pub mod tlnc;
+#[cfg(not(calico_gba))]
 pub mod touch;
+#[cfg(not(calico_gba))]
 pub mod wlmgr;
 
 #[cfg(target_feature = "v5te")]
@@ -58,33 +83,33 @@ pub mod nitrorom;
 #[cfg(target_feature = "v5te")]
 pub mod ovl;
 
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod aes;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod codec;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod gpio;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod i2c;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod mcu;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod mwl;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod ntrwifi;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod nvram;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod pmic;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod rtc;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod spi;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod tmio;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod tsc;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod twlblk;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub mod twlwifi;

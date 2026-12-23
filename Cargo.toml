@@ -17,6 +17,9 @@ calico-dev = { path = "crates/calico-dev" }
 calico-hw = { path = "crates/calico-hw" }
 calico-sched = { path = "crates/calico-sched" }
 
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(calico_gba)"] }
+
 [profile.dev]
 panic = "abort"
 opt-level = 1

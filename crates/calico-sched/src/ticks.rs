@@ -6,7 +6,7 @@
 //! at most `i32::MAX` ticks away.
 
 /// Frequency of the bus clock in Hz.
-const SYSTEM_CLOCK: u32 = 0x1ff61fe;
+const SYSTEM_CLOCK: u32 = if cfg!(calico_gba) { 0x100_0000 } else { 0x1ff61fe };
 
 /// Frequency of the tick counter in Hz.
 pub const TICK_FREQ: u32 = SYSTEM_CLOCK / 64;

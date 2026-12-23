@@ -6,6 +6,9 @@ edition.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[lints]
+workspace = true
+
 # Everything is specific to the console, so other hosts build an empty crate.
 [target.'cfg(target_arch = "arm")'.dependencies]
 calico-abi.workspace = true

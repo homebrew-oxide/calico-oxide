@@ -62,6 +62,10 @@ regs! {
     REG_VCOUNT: u16 = IO_VCOUNT;
     REG_KEYINPUT: u16 = IO_KEYINPUT;
     REG_KEYCNT: u16 = IO_KEYCNT;
+}
+
+#[cfg(not(calico_gba))]
+regs! {
     REG_PXI_SYNC: u16 = IO_PXI_SYNC;
     REG_PXI_CNT: u32 = IO_PXI_CNT;
     REG_PXI_SEND: u32 = IO_PXI_SEND;
@@ -94,6 +98,7 @@ regs! {
 /// # Safety
 ///
 /// The register can take away main RAM and hardware blocks that are in use.
+#[cfg(not(calico_gba))]
 #[doc(alias = "REG_SCFG_EXT")]
 pub const unsafe fn scfg_ext() -> Reg<u32> {
     // SAFETY: the register exists. The caller only removes what nothing uses.
@@ -101,6 +106,7 @@ pub const unsafe fn scfg_ext() -> Reg<u32> {
 }
 
 /// Registers that map the additional WRAM of the DSi, which can hold code and data in use.
+#[cfg(not(calico_gba))]
 pub mod mbk {
     use super::*;
 
@@ -210,9 +216,9 @@ mod arm9 {
     }
 }
 
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 pub use arm7::*;
-#[cfg(not(target_feature = "v5te"))]
+#[cfg(not(any(target_feature = "v5te", calico_gba)))]
 mod arm7 {
     use super::*;
     use calico_abi::io::arm7::*;
