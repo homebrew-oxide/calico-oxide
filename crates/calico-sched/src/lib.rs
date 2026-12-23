@@ -237,8 +237,12 @@ impl Scheduler {
         None
     }
 
-    /// Changes the base priority. Returns the thread to switch to, if any.
+    /// Changes the base priority. Returns the thread to switch to, if any. Threads that do not
+    /// exist or have finished stay as they are.
     pub fn set_prio(&mut self, t: ThreadId, prio: u8) -> Option<ThreadId> {
+        if matches!(self.status(t), Status::Uninitialized | Status::Finished) {
+            return None;
+        }
         let current = self.current;
         let old = self.prio(current);
         self.get_mut(t).base_prio = prio & MIN_PRIO;

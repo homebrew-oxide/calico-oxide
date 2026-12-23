@@ -55,7 +55,6 @@ struct Task<F> {
 }
 
 /// Queue of up to `N` tasks (at most 255), each named by its index.
-#[doc(alias = "TickTask")]
 pub struct TickQueue<F, const N: usize> {
     tasks: [Task<F>; N],
     first: Option<u8>,

@@ -380,3 +380,15 @@ fn random_operations_keep_the_highest_priority_thread_running() {
         assert_eq!(s.prio(s.current()), s.prio(s.first_runnable()));
     }
 }
+
+#[test]
+fn finished_threads_keep_their_priority() {
+    let mut s = Scheduler::new();
+    let t = spawn(&mut s, 0x10);
+    s.exit(3, JOIN, t.index() as u32);
+    assert_eq!(s.status(t), Status::Finished);
+    assert_eq!(s.set_prio(t, 0x08), None);
+    assert_eq!(s.current(), ThreadId::MAIN);
+    let next = s.yield_now();
+    assert_eq!(next, None);
+}
