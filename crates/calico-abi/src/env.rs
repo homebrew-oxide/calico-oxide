@@ -611,3 +611,110 @@ const _: () = assert!(size_of::<TransferRegion>() <= MM_ENV_FREE_FF60_SZ as usiz
 
 pub const TOUCH_BUF: u16 = 1 << 0;
 pub const TOUCH_VALID: u16 = 1 << 1;
+
+/// Splits an argument buffer into NUL-terminated strings and yields where each one starts.
+///
+/// The last byte always counts as a terminator, whatever its value.
+#[doc(alias = "build_argv")]
+pub fn split_args(args: &[u8]) -> impl Iterator<Item = usize> + '_ {
+    let last = args.len().saturating_sub(1);
+    let mut next = (!args.is_empty()).then_some(0);
+    core::iter::from_fn(move || {
+        let start = next?;
+        let len = args[start..last].iter().position(|&b| b == 0).unwrap_or(last - start);
+        next = Some(start + len + 1).filter(|&p| p < last);
+        Some(start)
+    })
+}
+
+/// CRC-16 with the reflected polynomial 0xa001, the same as the BIOS call.
+pub fn crc16(initial: u16, data: &[u8]) -> u16 {
+    data.iter().fold(initial, |crc, &byte| {
+        (0..8)
+            .fold(crc ^ u16::from(byte), |crc, _| crc >> 1 ^ if crc & 1 != 0 { 0xa001 } else { 0 })
+    })
+}
+
+/// Size of one copy of the user settings in NVRAM. There are two, one after the other.
+pub const USER_SETTINGS_SLOT_SZ: usize = size_of::<UserSettingsNvram>();
+
+/// Picks the newer valid copy of the user settings from raw NVRAM data.
+///
+/// The extended settings of newer consoles replace the language.
+pub fn choose_user_settings(
+    slots: &[[u8; USER_SETTINGS_SLOT_SZ]; 2],
+) -> Option<[u8; size_of::<UserSettings>()]> {
+    let half = |slot: &[u8], at: usize| u16::from_le_bytes([slot[at], slot[at + 1]]);
+    let load = |slot: &[u8; USER_SETTINGS_SLOT_SZ]| {
+        let mut base = [0; size_of::<UserSettings>()];
+        base.copy_from_slice(&slot[..size_of::<UserSettings>()]);
+        if half(slot, offset_of!(UserSettingsNvram, crc16)) != crc16(0xffff, &base)
+            || base[0] != ENV_USER_SETTINGS_VERSION as u8
+        {
+            return None;
+        }
+        let ext = offset_of!(UserSettingsNvram, ext);
+        let ext_crc = offset_of!(UserSettingsNvram, ext_crc16);
+        if half(slot, ext_crc) == crc16(0xffff, &slot[ext..ext_crc])
+            && slot[ext] == ENV_USER_SETTINGS_VERSION_EXT as u8
+        {
+            let flags = offset_of!(UserSettings, config);
+            base[flags] = base[flags] & !7 | slot[ext + 1] & 7;
+        }
+        Some((base, half(slot, offset_of!(UserSettingsNvram, counter))))
+    };
+    match (load(&slots[0]), load(&slots[1])) {
+        (Some((a, count_a)), Some((b, count_b))) => {
+            Some(if count_a.wrapping_add(1) & 0x7f == count_b { b } else { a })
+        }
+        (a, b) => a.or(b).map(|(settings, _)| settings),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn arguments_are_split_at_terminators() {
+        assert!(split_args(b"").eq([]));
+        assert!(split_args(b"fat:/a.nds\0").eq([0]));
+        assert!(split_args(b"fat:/a.nds\0-v\0\0x\0").eq([0, 11, 14, 15]));
+        assert!(split_args(b"ab\0cd").eq([0, 3]));
+    }
+
+    fn settings_slot(counter: u16, language: u8, ext_language: Option<u8>) -> [u8; 0x100] {
+        let mut slot = [0u8; 0x100];
+        slot[0] = 5;
+        slot[0x64] = 0xf8 | language;
+        slot[0x70..0x72].copy_from_slice(&counter.to_le_bytes());
+        let crc = crc16(0xffff, &slot[..0x70]);
+        slot[0x72..0x74].copy_from_slice(&crc.to_le_bytes());
+        if let Some(language) = ext_language {
+            slot[0x74..0x76].copy_from_slice(&[1, language]);
+            let crc = crc16(0xffff, &slot[0x74..0xfe]);
+            slot[0xfe..].copy_from_slice(&crc.to_le_bytes());
+        }
+        slot
+    }
+
+    #[test]
+    fn crc16_check_value() {
+        assert_eq!(crc16(0xffff, b"123456789"), 0x4b37);
+    }
+
+    #[test]
+    fn newer_valid_settings_win() {
+        let language = |a, b| choose_user_settings(&[a, b]).map(|s| s[0x64]);
+        let slot = settings_slot;
+        assert_eq!(language(slot(4, 1, None), slot(5, 2, None)), Some(0xfa));
+        assert_eq!(language(slot(5, 1, None), slot(4, 2, None)), Some(0xf9));
+        assert_eq!(language(slot(0x7f, 1, None), slot(0, 2, None)), Some(0xfa));
+        assert_eq!(language(slot(4, 1, Some(6)), slot(3, 2, None)), Some(0xfe));
+        let mut broken = slot(5, 2, None);
+        broken[3] ^= 1;
+        assert_eq!(language(slot(4, 1, None), broken), Some(0xf9));
+        assert_eq!(language(broken, slot(4, 1, None)), Some(0xf9));
+        assert_eq!(language(broken, broken), None);
+    }
+}

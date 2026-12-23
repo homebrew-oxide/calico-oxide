@@ -147,3 +147,20 @@ pub mod arm9 {
         }
     }
 }
+
+/// Value for the block interval register. `prescaler` is one of the `NDMA_B_PRESCALER_*` values.
+///
+/// The base clock is only divided correctly for the prescalers 1 and 16, like upstream.
+#[doc(alias = "ndmaCalcBlockTimer")]
+pub const fn ndma_calc_block_timer(prescaler: u32, freq: u32) -> u32 {
+    let base = crate::sysclock::SYSTEM_CLOCK >> ((prescaler >> 16 & 2) * 2);
+    let interval = (base + freq / 2) / freq;
+    let interval = if interval < 1 {
+        1
+    } else if interval > 0xffff {
+        0xffff
+    } else {
+        interval
+    };
+    interval | prescaler
+}

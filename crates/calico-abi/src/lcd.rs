@@ -24,3 +24,9 @@ pub const DISPSTAT_IE_ALL: u32 = 7 << 3;
 pub const DISPSTAT_LCD_READY_TWL: u32 = 1 << 6;
 
 pub const DISPSTAT_LYC_MASK: u32 = 0x1ff << 7;
+
+/// Compare value for the scanline interrupt.
+#[doc(alias("DISPSTAT_LYC", "_lcdCalcLyc"))]
+pub const fn dispstat_lyc(line: u32) -> u32 {
+    (line & 0xff) << 8 | (line >> 8 & 1) << 7
+}

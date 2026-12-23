@@ -201,3 +201,38 @@ pub mod arm9 {
 
     pub const SCFG_CLK_CAM_EXT: u32 = 1 << 8;
 }
+
+/// Value of the card insertion and removal delay registers for a time in milliseconds.
+#[doc(alias = "scfgCalcMcInsRem")]
+pub const fn scfg_calc_mc_ins_rem(ms: u32) -> u16 {
+    (SCFG_MCINSREM_CLOCK.wrapping_mul(ms).wrapping_add(500) / 1000) as u16
+}
+
+/// Value of a WRAM slot register.
+#[doc(alias = "mbkMakeSlot")]
+pub const fn mbk_make_slot(owner: MbkSlotOwner, offset: u32) -> u8 {
+    (mbk_slot_owner(owner as u32) | mbk_slot_offset(offset) | MBK_SLOT_ENABLE) as u8
+}
+
+/// Value of a WRAM map register.
+///
+/// Addresses are multiples of [`MBK_MAP_GRANULARITY`], or of twice that for WRAM A.
+#[doc(alias = "mbkMakeMapping")]
+pub const fn mbk_make_mapping(start: u32, end: u32, size: MbkMapSize) -> u32 {
+    let base = crate::mm::MM_TWLWRAM_MAP;
+    mbk_map_start(start.wrapping_sub(base) / MBK_MAP_GRANULARITY)
+        | mbk_map_size(size as u32)
+        | mbk_map_end(end.wrapping_sub(base) / MBK_MAP_GRANULARITY)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wram_mappings() {
+        assert_eq!(mbk_make_mapping(0x300_0000, 0x304_0000, MbkMapSize::Kb256), 0x0040_3000);
+        assert_eq!(mbk_make_mapping(0x37c_0000, 0x380_0000, MbkMapSize::Kb256), 0x0800_37c0);
+        assert_eq!(mbk_make_slot(MbkSlotOwner::Arm7, 3), 0x8d);
+    }
+}
