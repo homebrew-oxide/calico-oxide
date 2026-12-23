@@ -79,8 +79,9 @@ impl InputBuffer {
     ///
     /// `addr` has to be aligned to 4 bytes and visible to the ARM7. The `words` words there have
     /// to stay reserved until the device stops writing to them and no copy of this handle is used
-    /// any more. On the ARM9, the caller has to flush the cache lines that they touch, and must
-    /// not write to those lines afterwards.
+    /// any more. On the ARM9, the caller has to flush the cache lines that they touch first.
+    /// [`read`](Self::read) and [`copy_to`](Self::copy_to) drop writes to those lines that are not
+    /// in memory yet, so a handle that is used with them needs the lines for itself.
     pub const unsafe fn from_raw(addr: u32, words: u32) -> Self {
         Self { addr, words }
     }
@@ -125,7 +126,7 @@ impl InputBuffer {
         let len = self.words as usize;
         assert!(start <= len && dst.len() <= len - start);
         let src = (self.addr as usize as *const u32).wrapping_add(start);
-        // SAFETY: the program never writes to the cache lines of the buffer.
+        // SAFETY: nothing else uses the cache lines of a buffer that is read this way.
         #[cfg(target_feature = "v5te")]
         unsafe {
             crate::cache::dcache_invalidate(src.cast(), size_of_val(dst))
