@@ -62,6 +62,8 @@ pub fn take_heap() -> Option<&'static mut [MaybeUninit<u8>]> {
 /// # Safety
 ///
 /// Only the startup code may call this, once.
+#[cold]
+#[inline(never)]
 unsafe fn start(dsi_mode: bool, heap: (u32, u32)) {
     #[cfg(not(calico_gba))]
     DSI_MODE.with(|dsi| *dsi = dsi_mode);

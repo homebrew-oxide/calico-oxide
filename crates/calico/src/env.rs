@@ -35,6 +35,8 @@ mod arm7 {
 
     /// Loads [`USER_SETTINGS`] and the console type. The settings are all 0 if none are valid.
     #[doc(alias = "envReadNvramSettings")]
+    #[cold]
+    #[inline(never)]
     pub fn read_nvram_settings() {
         let mut bus = spi::lock();
         nvram::wait_ready(&mut bus);

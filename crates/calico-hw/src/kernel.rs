@@ -351,6 +351,7 @@ where
 /// # Safety
 ///
 /// As for [`spawn_at`]. `main` has to be the address of the [`thread_main`] for the closure.
+#[cold]
 #[inline(never)]
 unsafe fn prepare(
     memory: *mut u8,

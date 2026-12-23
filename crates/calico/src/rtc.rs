@@ -94,6 +94,8 @@ pub fn write8(reg: RtcRegister, value: u8) {
 
 /// Resets the clock if it lost power, and selects 24-hour mode without interrupts.
 #[doc(alias = "rtcInit")]
+#[cold]
+#[inline(never)]
 pub fn init() {
     let mut status1 = read8(RtcRegister::Status1);
     let status2 = read8(RtcRegister::Status2);
@@ -133,6 +135,8 @@ fn count_second() {
 /// Publishes the time for both processors and keeps it running, see
 /// [`unix_time`](system::unix_time).
 #[doc(alias = "rtcSyncTime")]
+#[cold]
+#[inline(never)]
 pub fn sync_time() -> Result<(), tick::TooManyTasks> {
     *CLOCK.lock() = None;
     shared_field!(TRANSFER, unix_time).write(read_unix_time());

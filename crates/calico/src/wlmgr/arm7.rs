@@ -152,6 +152,8 @@ impl Server {
         }
     }
 
+    #[cold]
+    #[inline(never)]
     fn handle_event(&self, event: WlMgrEventMsg) {
         match event.kind() {
             Some(WlMgrEvent::NewState) => {
@@ -186,6 +188,8 @@ impl Server {
         }
     }
 
+    #[cold]
+    #[inline(never)]
     fn run_command(&mut self, command: WlMgrCmd, args: [u32; 2]) -> bool {
         let old = state();
         let new = match (command.kind(), old) {
@@ -231,6 +235,8 @@ impl Server {
         ok
     }
 
+    #[cold]
+    #[inline(never)]
     fn stop(&mut self) {
         if matches!(state(), WlMgrState::Stopped | WlMgrState::Starting) {
             return;

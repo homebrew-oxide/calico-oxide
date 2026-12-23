@@ -40,6 +40,8 @@ pub enum InitError {
 }
 
 /// Starts the thread that calls [`Callbacks`]. Does nothing if it already runs.
+#[cold]
+#[inline(never)]
 pub fn init() -> Result<(), InitError> {
     let _device = DEVICE.lock();
     if TIMERS.with(|t| t.is_some()) {

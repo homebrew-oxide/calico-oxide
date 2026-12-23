@@ -310,6 +310,8 @@ impl<S: System> Device<S> {
 
     /// Starts to receive frames.
     #[doc(alias = "mwlDevStart")]
+    #[cold]
+    #[inline(never)]
     pub fn start(&mut self) {
         self.stop();
 
@@ -385,6 +387,8 @@ impl<S: System> Device<S> {
     /// Stops at once, and drops what is left to send. No callback reports this, except
     /// [`Callbacks::tx`].
     #[doc(alias = "mwlDevStop")]
+    #[cold]
+    #[inline(never)]
     pub fn stop(&mut self) {
         self.system.set_irq_enabled(false);
         self.write(W_IE, 0);

@@ -81,11 +81,14 @@ SECTIONS {
 	/* Main RAM, for code that does not have to be fast */
 	.main : ALIGN(32) {
 		*(.main .main.*)
-		/* Startup, text formatting, panics, strings, and the setup of the wireless hardware */
+		/* Startup, text formatting, panics, strings, and the connection setup of the wireless hardware */
 		*(.text.*9calico_hw5start4arm7* .text.__calico_init)
 		*(.text.*4core3fmt* .text.*4core9panicking*)
 		*(.rodata..Lanon.* .rodata.str*)
 		*(.text.*10calico_dev3mwl4base* .text.*10calico_dev3mwl4mgmt* .text.*10calico_dev3mwl5calib*)
+		*(.text.*10calico_dev3mwl4mlme*)
+		/* Functions with the attribute #[cold] */
+		*(.text.unlikely.*)
 		. = ALIGN(32);
 	} >main AT>lma7 :main = 0xff
 

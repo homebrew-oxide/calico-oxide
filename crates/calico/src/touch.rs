@@ -58,6 +58,8 @@ mod arm7 {
 
     /// Loads the calibration and starts the touch screen controller.
     #[doc(alias = "touchInit")]
+    #[cold]
+    #[inline(never)]
     pub fn init() {
         load_calibration();
         let mut bus = spi::lock();
@@ -104,6 +106,8 @@ mod arm7 {
 
     /// Starts a thread that publishes the position for the ARM9 when the LCD reaches `line`.
     #[doc(alias = "touchStartServer")]
+    #[cold]
+    #[inline(never)]
     pub fn start_server(line: u32, prio: u8) -> Result<(), SpawnError> {
         let serve = move || {
             lcd::set_vcount_compare(Some(line));

@@ -548,6 +548,8 @@ pub struct WlanBssExtra<'a> {
 /// Parses a beacon or probe response without its frame header. The BSSID and the RSSI are not part
 /// of it, and the channel may be missing (0).
 #[doc(alias = "wlanParseBeacon")]
+#[cold]
+#[inline(never)]
 pub fn wlan_parse_beacon(body: &[u8]) -> Option<(WlanBssDesc, WlanBssExtra<'_>)> {
     const CAP_PRIVACY: u16 = 1 << 4;
 

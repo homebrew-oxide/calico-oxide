@@ -166,6 +166,8 @@ impl Callbacks<Hardware> for Driver {
 
 /// Turns the hardware on. `receive` gets all Ethernet frames, in the thread of the driver.
 #[doc(alias = "ntrwifiInit")]
+#[cold]
+#[inline(never)]
 pub fn init(receive: fn(NetBuf)) -> Result<(), Error> {
     mwl::init().map_err(Error::Init)?;
     let mut dev = mwl::device();

@@ -181,6 +181,8 @@ fn send(kind: PmMsgType) {
 ///
 /// Panics when called twice.
 #[doc(alias = "pmInit")]
+#[cold]
+#[inline(never)]
 pub fn init() {
     STATE.with(|s| s.sleep_allowed = true);
     cpu::init();
