@@ -188,23 +188,29 @@ fn assert_can_block() {
 ///
 /// The guard keeps interrupts masked from the decision until the other thread runs. This thread
 /// continues with interrupts masked, and the guard restores its own state.
-fn reschedule<R>(_guard: &IrqGuard, f: impl FnOnce(&mut Scheduler) -> (Option<ThreadId>, R)) -> R {
+fn reschedule<R>(guard: &IrqGuard, f: impl FnOnce(&mut Scheduler) -> (Option<ThreadId>, R)) -> R {
+    let (next, result) = KERNEL.with(|k| f(&mut k.sched));
+    if let Some(next) = next {
+        switch_to(guard, next);
+    }
+    result
+}
+
+/// Part of [`reschedule`] that does not have to exist once per caller.
+#[inline(never)]
+fn switch_to(_guard: &IrqGuard, next: ThreadId) {
     let mode = mode();
-    let (switch, result) = KERNEL.with(|k| {
+    let switch = KERNEL.with(|k| {
         let from = k.sched.current();
-        let (next, result) = f(&mut k.sched);
-        let to = next.and_then(|next| k.sched.switch_to(next, mode));
-        if let Some(to) = to {
-            THREAD_POINTER.0.set(k.tls[to.index()]);
-        }
-        (to.filter(|&to| to != from).map(|to| (from, to)), result)
+        let to = k.sched.switch_to(next, mode)?;
+        THREAD_POINTER.0.set(k.tls[to.index()]);
+        (to != from).then_some((from, to))
     });
     if let Some((from, to)) = switch {
         // SAFETY: interrupts are masked, `from` is the running thread, and `to` is runnable, so
         // its context was filled in by `spawn`, `init` or an earlier switch.
         unsafe { __calico_context_switch(context(from), context(to)) };
     }
-    result
 }
 
 /// Wakes the threads that wait for an interrupt and applies the switch that the handler asked for.
@@ -330,7 +336,31 @@ where
     F: FnOnce() -> i32 + Send + 'static,
 {
     const { assert!(align_of::<F>() <= 8, "the closure needs more alignment than a stack has") };
-    let entry_size = size_of::<F>().next_multiple_of(8);
+    let main = thread_main::<F> as extern "C" fn(NonNull<F>) -> ! as usize as u32;
+    // SAFETY: the caller upholds the requirements. The thread is paused, so it does not miss the
+    // closure yet.
+    unsafe {
+        let (t, slot) = prepare(memory, size, in_use, prio, size_of::<F>(), main)?;
+        slot.cast::<F>().write(entry);
+        Ok(t)
+    }
+}
+
+/// Part of [`spawn_at`] that does not depend on the closure. Returns where the closure belongs.
+///
+/// # Safety
+///
+/// As for [`spawn_at`]. `main` has to be the address of the [`thread_main`] for the closure.
+#[inline(never)]
+unsafe fn prepare(
+    memory: *mut u8,
+    size: usize,
+    in_use: Option<&'static IrqCell<bool>>,
+    prio: u8,
+    entry_size: usize,
+    main: u32,
+) -> Result<(ThreadId, *mut u8), SpawnError> {
+    let entry_size = entry_size.next_multiple_of(8);
     let used = BIOS_STACK + local_storage_size() + entry_size;
     if used + 64 > size {
         return Err(SpawnError::StackTooSmall);
@@ -341,18 +371,14 @@ where
 
     // SAFETY: the memory belongs to the new thread. The offsets stay inside it because `used` is
     // smaller than its size, and they are multiples of 8, like the alignment of the memory.
-    let (top, tp, entry) = unsafe {
+    let (top, tp, slot) = unsafe {
         let top = memory.add(size);
         let storage = top.sub(BIOS_STACK + local_storage_size());
-        let tp = init_local_storage(storage);
-        let slot = storage.sub(entry_size).cast::<F>();
-        slot.write(entry);
-        (top as usize as u32, tp, NonNull::new_unchecked(slot))
+        (top as usize as u32, init_local_storage(storage), storage.sub(entry_size))
     };
 
-    let main = thread_main::<F> as extern "C" fn(NonNull<F>) -> ! as usize as u32;
     let mut ctx = Context::ZERO;
-    ctx.r[0] = entry.as_ptr() as usize as u32;
+    ctx.r[0] = slot as usize as u32;
     ctx.r[13] = ctx.r[0];
     ctx.r[15] = main & !1;
     ctx.sp_svc = top;
@@ -365,7 +391,7 @@ where
         k.stacks[t.index()] = in_use;
         k.detached[t.index()] = false;
     });
-    Ok(t)
+    Ok((t, slot))
 }
 
 impl Kernel {
