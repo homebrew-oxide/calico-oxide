@@ -286,6 +286,9 @@ pub fn stop() {
 
 /// Looks for networks. [`Event::ScanComplete`] returns the table.
 ///
+/// Without an SSID, this listens for 105 ms on each channel. It can miss an access point that sends
+/// its beacons less often, so scan again if a network is not there.
+///
 /// Returns the table right away if a scan is still running.
 #[doc(alias = "wlmgrStartScan")]
 pub fn start_scan(
