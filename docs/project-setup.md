@@ -63,8 +63,6 @@ The main thread of the ARM9 runs on a small stack in DTCM. This gives it more, p
 calico::main_stack_size!(0x8000);
 ```
 
-This macro does not link with `lto = "fat"`. A program that uses it needs `lto = "thin"` in `[profile.release]`.
-
 ## Data that you supply
 
 | For | What | How |

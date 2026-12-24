@@ -32,6 +32,9 @@ PROVIDE_HIDDEN( __sp_svc     = __sp_irq + 0x40             );
 PROVIDE_HIDDEN( __irq_flags  = __sp_svc + 0x38             );
 PROVIDE_HIDDEN( __irq_vector = __sp_svc + 0x3c             );
 
+/* Stack size of the main thread, unless the program has a definition of its own */
+PROVIDE( __stacksize__ = __default_stacksize );
+
 /* The startup code runs in place, so its copy loop only touches unused memory */
 __crt0_lma   = ORIGIN(dtcm);
 __crt0_start = ORIGIN(dtcm);
@@ -69,6 +72,8 @@ SECTIONS {
 		*(.rodata .rodata.*)
 		*(.twl .twl.* .dsi_gate .dsi_gate.*)
 		. = ALIGN(4);
+		__default_stacksize = .;
+		LONG(0)
 		__init_array_start = .;
 		KEEP( *(SORT_BY_INIT_PRIORITY(.init_array.*)) )
 		KEEP( *(.init_array) )

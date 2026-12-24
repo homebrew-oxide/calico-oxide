@@ -41,6 +41,9 @@ PROVIDE_HIDDEN( __sp_svc     = __sp_irq + 0x40             );
 PROVIDE_HIDDEN( __irq_flags  = __sp_svc + 0x38             );
 PROVIDE_HIDDEN( __irq_vector = __sp_svc + 0x3c             );
 
+/* Stack size of the main thread, unless the program has a definition of its own */
+PROVIDE( __stacksize__ = __default_stacksize );
+
 /* The code in .twl is not there in DS mode, so only .dsi_gate may refer to it */
 NOCROSSREFS_TO( .twl .crt0 .itcm .dtcm .main .tdata )
 
@@ -111,6 +114,8 @@ SECTIONS {
 		*(.text .text.*)
 		*(.rodata .rodata.*)
 		. = ALIGN(4);
+		__default_stacksize = .;
+		LONG(0)
 		__init_array_start = .;
 		KEEP( *(SORT_BY_INIT_PRIORITY(.init_array.*)) )
 		KEEP( *(.init_array) )

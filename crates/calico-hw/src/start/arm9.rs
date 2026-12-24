@@ -327,16 +327,9 @@ unsafe extern "C" {
     static __heap_start_twl: [u8; 0];
     static __dtcm_bss_end: [u8; 0];
     static __sp_usr: [u8; 0];
+    /// 0 from the linker script, or what the program sets with `main_stack_size!`.
     static __stacksize__: u32;
 }
-
-// Programs override this with `main_stack_size!` of the `calico` crate.
-global_asm!(
-    ".section .rodata.__stacksize__, \"a\", %progbits",
-    ".balign 4",
-    ".weak __stacksize__",
-    "__stacksize__: .word 0",
-);
 
 /// Returns the new stack pointer of the main thread, or 0 to stay in DTCM.
 unsafe extern "C" fn start_arm9(dsi_mode: u32, stack_override: u32, heap_end: u32) -> u32 {
