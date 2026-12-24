@@ -27,6 +27,7 @@ struct Axis {
 
 impl Axis {
     /// Maps two raw values to two pixels, with 19 fractional bits.
+    #[cold]
     fn new(raw: [u16; 2], lcd: [u8; 2], size: u32) -> Self {
         let [r1, r2] = raw.map(i32::from);
         let [l1, l2] = lcd.map(i32::from);

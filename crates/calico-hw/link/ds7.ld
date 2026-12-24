@@ -81,12 +81,18 @@ SECTIONS {
 	/* Main RAM, for code that does not have to be fast */
 	.main : ALIGN(32) {
 		*(.main .main.*)
-		/* Startup, text formatting, panics, strings, and the connection setup of the wireless hardware */
+		/* Constants */
+		*(.rodata .rodata.*)
+		/* Startup, text formatting, panics, and the connection setup of the wireless hardware */
 		*(.text.*9calico_hw5start4arm7* .text.__calico_init)
 		*(.text.*4core3fmt* .text.*4core9panicking*)
-		*(.rodata..Lanon.* .rodata.str*)
 		*(.text.*10calico_dev3mwl4base* .text.*10calico_dev3mwl4mgmt* .text.*10calico_dev3mwl5calib*)
 		*(.text.*10calico_dev3mwl4mlme*)
+		/* Power, clock, storage and settings */
+		*(.text.*6calico2pm* .text.*6calico4pmic* .text.*6calico3i2c* .text.*6calico3rtc*)
+		*(.text.*6calico3blk* .text.*6calico5nvram*)
+		/* Large helpers of the compiler that hardly anything calls */
+		*(.text.*17compiler_builtins*7memmove* .text.*17compiler_builtins*11u64_div_rem*)
 		/* Functions with the attribute #[cold] */
 		*(.text.unlikely.*)
 		. = ALIGN(32);
@@ -109,7 +115,6 @@ SECTIONS {
 		*(.itcm .itcm.*)
 		*(.text.hot .text.hot.*)
 		*(.text .text.*)
-		*(.rodata .rodata.*)
 		. = ALIGN(4);
 		__init_array_start = .;
 		KEEP( *(SORT_BY_INIT_PRIORITY(.init_array.*)) )

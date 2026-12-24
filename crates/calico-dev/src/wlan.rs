@@ -455,6 +455,7 @@ pub fn wlan_get_rate_bit(rate: u8) -> u16 {
 /// Finds the entry for a network, or adds one if there is room. Returns `None` if the entry
 /// already has a stronger signal.
 #[doc(alias = "wlanFindOrAddBss")]
+#[cold]
 pub fn wlan_find_or_add_bss<'a>(
     table: &'a mut [WlanBssDesc],
     num_entries: &mut usize,
@@ -516,6 +517,7 @@ pub fn wlan_find_rsn_or_wpa_ie(elements: &[u8]) -> Option<&[u8]> {
 }
 
 /// Authentication types of an RSN or WPA information element.
+#[cold]
 fn parse_rsn(data: &[u8], oui: u32) -> u8 {
     let Some(header) = WlanIeRsn::read(data).filter(|h| h.version == 1) else { return 0 };
     let (ciphers, _) = data[WlanIeRsn::SIZE..].as_chunks::<4>();

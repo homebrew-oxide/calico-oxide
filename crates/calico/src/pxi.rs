@@ -145,6 +145,7 @@ pub fn wait_ping() {
 ///
 /// Panics for [`Channel::Extended`], which is not a real channel.
 #[doc(alias = "pxiSetHandler")]
+#[cold]
 pub fn set_handler(channel: Channel, handler: Option<&'static dyn Handler>) {
     let _guard = IrqGuard::new();
     STATE.with(|s| s.channels[channel as usize].handler = handler);

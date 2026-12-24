@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::{
+    debug::EmulatorOutput,
     pxi::{self, Channel},
     sync::{Mailbox, Mutex},
     system::{self, is_dsi_mode},
@@ -15,7 +16,7 @@ use calico_hw::{
     cell::IrqCell,
     mem::{APP_NDS_HEADER, EXTRA_INFO, free_wram},
 };
-use core::{mem::transmute, slice};
+use core::{fmt::Write, mem::transmute, slice};
 
 /// Driver in WRAM, which nothing unloads.
 #[derive(Clone, Copy)]
@@ -68,6 +69,9 @@ pub(crate) fn shelter_dldi() {
     let dldi = unsafe { (lma as usize as *const DldiHeader).read_volatile() };
     let free = free_wram();
     if !dldi.can_load(free.start, free.end) {
+        if dldi.disc.features & DLDI_FEATURE_CAN_READ != 0 {
+            let _ = EmulatorOutput.write_str("ARM7: no memory is free for the flash card driver\n");
+        }
         return;
     }
     let Some(size) = dldi.driver_size().filter(|size| fits(lma, *size as usize)) else {

@@ -251,6 +251,7 @@ fn on_timer() {
     EVENTS.try_send(MAIL_TIMER);
 }
 
+#[cold]
 fn on_pm_event(event: PmEvent) {
     match event {
         PmEvent::OnSleep => set_enabled(false),

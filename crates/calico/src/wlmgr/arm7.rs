@@ -74,6 +74,7 @@ fn on_packet(data: u32) {
     wake_server();
 }
 
+#[cold]
 fn on_pm_event(event: PmEvent) {
     if event == PmEvent::OnWakeup || state() == WlMgrState::Stopped {
         return;
@@ -148,7 +149,9 @@ impl Server {
                 }
                 _ => {}
             }
-            self.process_commands();
+            while let Some(message) = COMMANDS.try_recv() {
+                self.process_command(message);
+            }
             self.send_packets();
         }
     }
@@ -170,27 +173,25 @@ impl Server {
         }
     }
 
-    fn process_commands(&mut self) {
-        while let Some(message) = COMMANDS.try_recv() {
-            let words = (message >> 26) as usize;
-            let command = WlMgrCmd(if words == 0 { message } else { message & 0x3ff_ffff });
-            // No command has more than this, and the rest is dropped.
-            let mut args = [0; 2];
-            for i in 0..words {
-                let word = COMMANDS.recv();
-                if let Some(arg) = args.get_mut(i) {
-                    *arg = word;
-                }
+    #[cold]
+    #[inline(never)]
+    fn process_command(&mut self, message: u32) {
+        let words = (message >> 26) as usize;
+        let command = WlMgrCmd(if words == 0 { message } else { message & 0x3ff_ffff });
+        // No command has more than this, and the rest is dropped.
+        let mut args = [0; 2];
+        for i in 0..words {
+            let word = COMMANDS.recv();
+            if let Some(arg) = args.get_mut(i) {
+                *arg = word;
             }
-            if !self.run_command(command, args) {
-                let id = message & 0x1f;
-                send_event(WlMgrEventMsg::new(WlMgrEvent::CmdFailed, id));
-            }
+        }
+        if !self.run_command(command, args) {
+            let id = message & 0x1f;
+            send_event(WlMgrEventMsg::new(WlMgrEvent::CmdFailed, id));
         }
     }
 
-    #[cold]
-    #[inline(never)]
     fn run_command(&mut self, command: WlMgrCmd, args: [u32; 2]) -> bool {
         let old = state();
         let new = match (command.kind(), old) {

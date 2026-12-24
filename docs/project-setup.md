@@ -38,6 +38,7 @@ Both processors need a program, because they wait for each other during startup.
 | `build-arm9` and `build-arm7` aliases | `.cargo/config.toml` | Select the target and build `core` and `alloc` |
 | `opt-level='s'` for the ARM7 | In `build-arm7` | [The memory of the ARM7](arm7-memory.md) is small, and the stacks of the servers have no room for code without optimization |
 | `lto='fat'` for ARM7 debug builds | In `build-arm7` | Without it, debug builds may not fit |
+| No overflow checks and debug assertions in the libraries of ARM7 debug builds | In `build-arm7` | They leave no [room for the flash card driver](arm7-memory.md#room-for-the-flash-card-driver) in large programs. Your own crates keep them |
 | `-Zmerge-functions=disabled` for `thumbv4t-none-eabi` | `.cargo/config.toml` | Without it, linking can fail with [`prohibited cross reference`](arm7-memory.md#dsi-only-code) |
 | `panic = "abort"` | Profiles in `Cargo.toml` | There is no unwinding |
 | `-Tds9.ld` or `-Tds7.ld` | `build.rs` of each program | Selects the memory layout |

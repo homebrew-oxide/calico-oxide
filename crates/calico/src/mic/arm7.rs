@@ -150,6 +150,8 @@ fn on_message(data: u32) {
 }
 
 /// Returns whether the setting changed, which is impossible during a recording.
+#[cold]
+#[inline(never)]
 fn configure(use_dma: bool, div: u32, timer: u32) -> bool {
     STATE.with(|s| {
         if s.is_active {

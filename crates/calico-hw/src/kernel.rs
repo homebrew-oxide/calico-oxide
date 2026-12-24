@@ -409,6 +409,7 @@ unsafe fn prepare(
 
 impl Kernel {
     /// Frees the slot and the stack of a finished thread.
+    #[cold]
     fn release(&mut self, t: ThreadId) {
         if self.sched.release(t)
             && let Some(in_use) = self.stacks[t.index()].take()
@@ -419,6 +420,7 @@ impl Kernel {
 }
 
 /// Ends the current thread.
+#[cold]
 pub fn exit(code: i32) -> ! {
     assert_can_block();
     core::mem::forget(IrqGuard::new());
@@ -437,6 +439,7 @@ pub fn exit(code: i32) -> ! {
 }
 
 /// Waits until `t` ends, frees it and returns its exit code. Call this at most once per thread.
+#[cold]
 pub fn join(t: ThreadId) -> i32 {
     assert_can_block();
     let guard = IrqGuard::new();
@@ -453,6 +456,7 @@ pub fn join(t: ThreadId) -> i32 {
 }
 
 /// Frees `t` as soon as it ends, without a [`join`].
+#[cold]
 pub fn detach(t: ThreadId) {
     KERNEL.with(|k| {
         k.detached[t.index()] = true;
@@ -477,6 +481,7 @@ pub fn base_prio(t: ThreadId) -> u8 {
     KERNEL.with(|k| k.sched.base_prio(t))
 }
 
+#[cold]
 pub fn start(t: ThreadId) {
     reschedule(&IrqGuard::new(), |s| (s.start(t), ()));
 }
