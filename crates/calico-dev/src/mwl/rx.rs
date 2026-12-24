@@ -211,6 +211,8 @@ impl<S: System> Device<S> {
         }
     }
 
+    #[cold]
+    #[inline(never)]
     pub(super) fn handle_mgmt_frame(&mut self) {
         let Some(mut packet) = self.rx_mgmt.pop() else {
             return;

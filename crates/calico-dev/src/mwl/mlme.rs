@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: ZPL-2.1
 // SPDX-FileCopyrightText: Copyright fincs, devkitPro
 //! Finding, joining and leaving networks.
+//!
+//! The linker script of the ARM7 puts this module into main RAM. What faster modules call is not
+//! inlined, so that it stays there.
 
 use super::{Device, MwlDataTxHdr, MwlMode, MwlStatus, MwlTxEvent, System, irq::*, regs::*};
 use crate::{netbuf::Packet, wlan::*};
@@ -186,6 +189,7 @@ impl<S: System> Device<S> {
         }
     }
 
+    #[inline(never)]
     pub(super) fn report_bss(&self, desc: &WlanBssDesc, extra: &WlanBssExtra<'_>) {
         if !self.scan.is_active() || self.scan.filter.ssid() == Some(desc.ssid()) {
             self.callbacks.bss_info(desc, extra);
@@ -272,6 +276,7 @@ impl<S: System> Device<S> {
     }
 
     /// The first beacon arrived.
+    #[inline(never)]
     pub(super) fn join(&self, beacon: &WlanBeaconHdr, extra: &WlanBssExtra<'_>) {
         self.system.stop_timer(Timer::Timeout);
         let dtim_period = extra.tim.map_or(1, |(tim, _)| tim.dtim_period);
@@ -431,6 +436,7 @@ impl<S: System> Device<S> {
         }
     }
 
+    #[inline(never)]
     pub(super) fn beacon_lost(&mut self) {
         self.lose_state(REASON_UNSPECIFIED, MwlStatus::Class1);
     }
@@ -453,6 +459,7 @@ impl<S: System> Device<S> {
         }
     }
 
+    #[inline(never)]
     pub(super) fn run_mlme(&mut self) {
         match self.system.with_irq_state(|s| s.mlme) {
             MlmeState::Idle | MlmeState::Preparing | MlmeState::JoinBusy => {}

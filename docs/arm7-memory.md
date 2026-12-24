@@ -10,7 +10,7 @@ For people who write ARM7 programs, or whose ARM7 program does not link.
 | Main RAM (`main`) | 160 KB | Code that does not have to be fast, and the heap |
 | DSi work RAM (`twlwram`) | 224 KB | Code and data that only DSi mode uses |
 
-A program with all servers, like the [servers example](../examples/servers/arm7/src/main.rs), takes about 54 KB of the fast memory.
+A program with all servers, like the [servers example](../examples/servers/arm7/src/main.rs), takes about 47 KB of the fast memory, and 54 KB in a debug build. The player of [maxmod-oxide](https://github.com/DevYukine/maxmod-oxide) adds 33 KB.
 
 ## What goes into main RAM
 
@@ -18,7 +18,7 @@ The linker script puts these into `main`, which is slower:
 
 - Startup code, text formatting, panics and strings.
 - The connection setup of the wireless hardware.
-- Functions with `#[cold]`.
+- Functions with `#[cold]`, such as rare commands of the servers.
 
 The compiler also treats a function as cold when it always calls a cold one, which can include `main`. Put code that has to be fast into a function of its own with `#[inline(never)]`.
 

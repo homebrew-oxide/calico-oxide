@@ -65,7 +65,7 @@ static STATE: IrqCell<State> = IrqCell::new(State {
     len: 0,
 });
 static INCOMING: IrqCell<Incoming> = IrqCell::new(Incoming { header: 0, missing: 0, args: [0; 2] });
-static STACK: Stack<1024> = Stack::new();
+static STACK: Stack<896> = Stack::new();
 static MAILBOX: Mailbox<4> = Mailbox::new();
 
 /// Records for the ARM9 in a thread of its own.
@@ -258,24 +258,28 @@ fn serve() -> i32 {
             pxi::send(Channel::Mic, message & !FINISHED);
             continue;
         }
-        let command = MicCmd(message);
-        let imm = command.immediate();
-        let (div, timer) = (imm & 3, imm >> 2 & 0xffff);
-        let reply = match command.kind() {
-            Some(MicCmdType::SetCpuTimer) => configure(false, div, timer).into(),
-            Some(MicCmdType::SetDmaRate) if codec::is_dsi_mode() => configure(true, div, 0).into(),
-            // The mixer runs at 1/1024 of the system clock.
-            Some(MicCmdType::SetDmaRate) => configure(false, TIMER_PRESCALER_1024, 1 + div).into(),
-            Some(MicCmdType::Start) => {
-                let mode = MicMode::from_raw(imm >> 1 & 3).unwrap_or(MicMode::OneShot);
-                start(imm & 1 != 0, mode, INCOMING.with(|s| s.args))
-            }
-            Some(MicCmdType::Stop) => {
-                stop();
-                0
-            }
-            None => 0,
-        };
-        pxi::reply(Channel::Mic, reply);
+        pxi::reply(Channel::Mic, run_command(MicCmd(message)));
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn run_command(command: MicCmd) -> u32 {
+    let imm = command.immediate();
+    let (div, timer) = (imm & 3, imm >> 2 & 0xffff);
+    match command.kind() {
+        Some(MicCmdType::SetCpuTimer) => configure(false, div, timer).into(),
+        Some(MicCmdType::SetDmaRate) if codec::is_dsi_mode() => configure(true, div, 0).into(),
+        // The mixer runs at 1/1024 of the system clock.
+        Some(MicCmdType::SetDmaRate) => configure(false, TIMER_PRESCALER_1024, 1 + div).into(),
+        Some(MicCmdType::Start) => {
+            let mode = MicMode::from_raw(imm >> 1 & 3).unwrap_or(MicMode::OneShot);
+            start(imm & 1 != 0, mode, INCOMING.with(|s| s.args))
+        }
+        Some(MicCmdType::Stop) => {
+            stop();
+            0
+        }
+        None => 0,
     }
 }

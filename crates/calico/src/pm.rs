@@ -74,7 +74,9 @@ static STATE: IrqCell<State> = IrqCell::new(State {
     user_exit: None,
 });
 
-static STACK: Stack<0x600> = Stack::new();
+/// The memory of the ARM7 is small.
+const STACK_SIZE: usize = if cfg!(target_feature = "v5te") { 0x600 } else { 0x400 };
+static STACK: Stack<STACK_SIZE> = Stack::new();
 static MAILBOX: Mailbox<4> = Mailbox::new();
 
 /// Function that runs when the console falls asleep, wakes up, or the program ends.
@@ -527,6 +529,8 @@ mod arm7 {
         set_power_led(PmLedMode::Steady);
     }
 
+    #[cold]
+    #[inline(never)]
     #[allow(unsafe_code)]
     pub(super) fn serve(kind: PmMsgType, imm: u32) {
         let reply = match kind {

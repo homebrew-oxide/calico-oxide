@@ -196,6 +196,8 @@ pub fn init(receive: fn(NetBuf)) -> Result<(), Error> {
 
 /// Leaves the network and turns the hardware off.
 #[doc(alias = "ntrwifiExit")]
+#[cold]
+#[inline(never)]
 pub fn exit() {
     mwl::device().graceful_stop();
     while mwl::device().status() != MwlStatus::Idle {
@@ -208,6 +210,8 @@ pub fn exit() {
 }
 
 #[doc(alias = "ntrwifiStartScan")]
+#[cold]
+#[inline(never)]
 pub fn start_scan(
     table: BssTable,
     filter: &WlanBssScanFilter,
@@ -226,6 +230,8 @@ pub fn start_scan(
 
 /// Connects to a network, which should be open or use WEP. The result comes to the callback.
 #[doc(alias = "ntrwifiAssociate")]
+#[cold]
+#[inline(never)]
 pub fn associate(
     bss: &WlanBssDesc,
     auth: &WlanAuthData,
@@ -245,6 +251,8 @@ pub fn associate(
 
 /// Leaves the network. The callback of [`associate`] reports the end.
 #[doc(alias = "ntrwifiDisassociate")]
+#[cold]
+#[inline(never)]
 pub fn disassociate() {
     let mut dev = mwl::device();
     if dev.deauthenticate().is_err() {

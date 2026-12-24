@@ -54,7 +54,7 @@ mod arm7 {
     };
 
     static STATE: Mutex<(Option<Calibration>, Filter)> = Mutex::new((None, Filter::new()));
-    static STACK: Stack<0x400> = Stack::new();
+    static STACK: Stack<0x380> = Stack::new();
 
     /// Loads the calibration and starts the touch screen controller.
     #[doc(alias = "touchInit")]

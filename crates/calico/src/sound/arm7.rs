@@ -180,7 +180,7 @@ static STATE: IrqCell<State> = IrqCell::new(State {
     update_timer: None,
     server: None,
 });
-static STACK: Stack<1536> = Stack::new();
+static STACK: Stack<1024> = Stack::new();
 static EVENTS: Mailbox<4> = Mailbox::new();
 static COMMANDS: Mailbox<{ SOUND_NUM_CREDITS as usize }> = Mailbox::new();
 static PM_HANDLER: EventHandler = EventHandler::new(&on_pm_event);
@@ -199,6 +199,8 @@ fn is_enabled() -> bool {
     STATE.with(|s| s.config & SOUNDCNT_ENABLE as u16 != 0)
 }
 
+#[cold]
+#[inline(never)]
 fn set_enabled(enable: bool) {
     if enable == is_enabled() {
         return;
@@ -282,6 +284,7 @@ fn serve() -> i32 {
     0
 }
 
+#[inline(never)]
 fn process_commands(mut return_credits: bool) {
     while let Some(message) = COMMANDS.try_recv() {
         let words = (message >> 26) as usize;
@@ -386,6 +389,8 @@ fn start_now(ch: usize) {
     active.write(active.read() | 1 << ch);
 }
 
+#[cold]
+#[inline(never)]
 fn set_auto_update(enable: bool) {
     if enable == STATE.with(|s| s.update_timer.is_some()) {
         return;

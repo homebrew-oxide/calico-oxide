@@ -195,6 +195,8 @@ fn serve() -> i32 {
     }
 }
 
+#[cold]
+#[inline(never)]
 fn serve_request(message: BlkDevMsg) -> Result<(), Error> {
     let kind = message.kind().ok_or(Error)?;
     let dev = BlkDevice::from_raw(message.immediate()).ok_or(Error);
