@@ -29,4 +29,11 @@ impl<T: ?Sized> IrqCell<T> {
         let _guard = IrqGuard::new();
         f(&mut self.0.borrow_mut())
     }
+
+    /// The value, for the interrupt dispatcher, which already runs with interrupts masked. It may
+    /// only be used while they stay masked and no [`Self::with`] is running.
+    #[inline(always)]
+    pub(crate) fn as_ptr(&self) -> *mut T {
+        self.0.as_ptr()
+    }
 }

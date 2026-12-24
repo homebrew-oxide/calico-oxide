@@ -214,17 +214,23 @@ fn switch_to(_guard: &IrqGuard, next: ThreadId) {
 }
 
 /// Wakes the threads that wait for an interrupt and applies the switch that the handler asked for.
-pub(crate) fn finish_irq(bank: usize, bit: u32) -> u64 {
-    KERNEL.with(|k| {
-        let hit = k.sched.irq_raised(bank, bit, irq_queue(bank));
-        if hit != 0 {
-            irq::update_flags(bank, |flags| flags & !hit);
-        }
-        let from = k.sched.current();
-        let Some(to) = k.sched.take_deferred().filter(|&to| to != from) else { return 0 };
-        THREAD_POINTER.0.set(k.tls[to.index()]);
-        context(to) as usize as u64 | (context(from) as usize as u64) << 32
-    })
+///
+/// # Safety
+///
+/// Interrupts have to be masked.
+#[inline(always)]
+pub(crate) unsafe fn finish_irq(bank: usize, bit: u32) -> u64 {
+    // SAFETY: interrupts are masked, so no `with` is running and nothing else gets the value.
+    let k = unsafe { &mut *KERNEL.as_ptr() };
+    let hit = k.sched.irq_raised(bank, bit, irq_queue(bank));
+    if hit != 0 {
+        // SAFETY: the caller upholds the requirement.
+        unsafe { irq::update_flags_masked(bank, |flags| flags & !hit) };
+    }
+    let from = k.sched.current();
+    let Some(to) = k.sched.take_deferred().filter(|&to| to != from) else { return 0 };
+    THREAD_POINTER.0.set(k.tls[to.index()]);
+    context(to) as usize as u64 | (context(from) as usize as u64) << 32
 }
 
 /// Queue for the threads that wait for something named by its token.

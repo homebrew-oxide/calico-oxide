@@ -231,6 +231,15 @@ unsafe extern "C" {
 
 /// Interrupts that were handled since the last wait for them. The BIOS uses the same words.
 pub(crate) fn update_flags(bank: usize, f: impl FnOnce(u32) -> u32) {
+    // SAFETY: interrupts are masked meanwhile.
+    cpu::without_irqs(|| unsafe { update_flags_masked(bank, f) });
+}
+
+/// # Safety
+///
+/// Interrupts have to be masked.
+#[inline(always)]
+pub(crate) unsafe fn update_flags_masked(bank: usize, f: impl FnOnce(u32) -> u32) {
     #[cfg(any(target_feature = "v5te", calico_gba))]
     let flags = {
         debug_assert!(bank == 0);
@@ -238,13 +247,11 @@ pub(crate) fn update_flags(bank: usize, f: impl FnOnce(u32) -> u32) {
     };
     #[cfg(not(any(target_feature = "v5te", calico_gba)))]
     let flags = if bank == 0 { &raw mut __irq_flags } else { &raw mut __irq_flags2 };
-    cpu::without_irqs(|| {
-        // SAFETY: the linker script reserves the words, and nothing else runs meanwhile.
-        #[allow(clippy::useless_conversion, reason = "the flags of the GBA are smaller")]
-        unsafe {
-            flags.write_volatile(f(flags.read_volatile().into()) as Word);
-        }
-    });
+    // SAFETY: the linker script reserves the words, and nothing else runs meanwhile.
+    #[allow(clippy::useless_conversion, reason = "the flags of the GBA are smaller")]
+    unsafe {
+        flags.write_volatile(f(flags.read_volatile().into()) as Word);
+    }
 }
 
 fn next_pending() -> Option<(usize, u32)> {
@@ -265,6 +272,9 @@ fn next_pending() -> Option<(usize, u32)> {
 
 /// Handles the pending interrupt with the lowest number. Returns the contexts to load (low word)
 /// and to save (high word), or 0 when the interrupted thread continues.
+///
+/// Its own work has to end before the next horizontal blank of the GBA, 1232 cycles later, so what
+/// it needs is inlined into this ARM code in fast memory instead of running from the cartridge.
 #[cfg_attr(
     any(target_feature = "v5te", calico_gba),
     unsafe(link_section = ".itcm.calico_dispatch")
@@ -281,12 +291,17 @@ extern "C" fn dispatch() -> u64 {
     if bank == 0 {
         REG_IF.write(bit);
     }
-    update_flags(bank, |flags| flags | bit);
-
-    if let Some(handler) = TABLE.with(|table| table[bank * 32 + id as usize]) {
+    // SAFETY: interrupt mode runs with interrupts masked.
+    let handler = unsafe {
+        update_flags_masked(bank, |flags| flags | bit);
+        // A running `with` masks interrupts, so there is none.
+        (*TABLE.as_ptr())[bank * 32 + id as usize]
+    };
+    if let Some(handler) = handler {
         handler();
     }
-    kernel::finish_irq(bank, bit)
+    // SAFETY: as above, and handlers leave them masked.
+    unsafe { kernel::finish_irq(bank, bit) }
 }
 
 // The ARM9 vector leads here directly. On the ARM7 and the GBA the BIOS has already saved the same registers

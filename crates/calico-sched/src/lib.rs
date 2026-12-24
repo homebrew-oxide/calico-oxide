@@ -384,6 +384,7 @@ impl Scheduler {
     }
 
     /// Makes the deferred thread current when an interrupt handler ends.
+    #[inline(always)]
     pub fn take_deferred(&mut self) -> Option<ThreadId> {
         let t = self.deferred.take()?;
         self.current = t;
@@ -397,6 +398,7 @@ impl Scheduler {
 
     /// Wakes the threads in `queue` that wait for the interrupts in `mask`. Returns the bits that
     /// were waited for, which the caller clears from the pending flags.
+    #[inline(always)]
     pub fn irq_raised(&mut self, bank: usize, mask: u32, queue: Queue) -> u32 {
         let hit = self.irq_wait[bank] & mask;
         if hit != 0 {
