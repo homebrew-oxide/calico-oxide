@@ -59,6 +59,8 @@ fn list_addr(pool: NetBufPool, class: usize) -> u32 {
 /// Packet in a buffer of its own.
 ///
 /// ```ignore
+/// use calico::netbuf::{NetBuf, NetBufPool, Packet};
+///
 /// let mut packet = NetBuf::alloc(headroom, 42, NetBufPool::Tx)?;
 /// packet.data_mut().fill(0);
 /// packet.push_front(&header);
