@@ -8,7 +8,7 @@ default-members = ["crates/*"]
 version = "0.1.0"
 edition = "2024"
 license = "ZPL-2.1"
-repository = "https://github.com/DevYukine/calico-oxide"
+repository = "https://github.com/homebrew-oxide/calico-oxide"
 
 [workspace.dependencies]
 calico-abi = { path = "crates/calico-abi" }

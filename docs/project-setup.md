@@ -4,7 +4,7 @@ For people who build a program on calico. Cargo takes these settings only from y
 
 ## Files
 
-Create the project as [Getting started of libnds-oxide](https://github.com/DevYukine/libnds-oxide/blob/main/docs/getting-started.md#create-the-project) shows, with these changes:
+Create the project as [Getting started of libnds-oxide](https://github.com/homebrew-oxide/libnds-oxide/blob/main/docs/getting-started.md#create-the-project) shows, with these changes:
 
 1. In both `Cargo.toml` files, depend on `calico` instead of `nds` or `nds7`:
 

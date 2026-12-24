@@ -6,7 +6,7 @@ calico-oxide is the system library for Nintendo DS and DSi homebrew, a Rust rewr
 
 [Features](#supported-features) · [Install](#install) · [Quick start](#quick-start) · [Documentation](#documentation)
 
-It is the layer below [libnds-oxide](https://github.com/DevYukine/libnds-oxide). Start there for graphics, text and input.
+It is the layer below [libnds-oxide](https://github.com/homebrew-oxide/libnds-oxide). Start there for graphics, text and input.
 
 ## Supported features
 
@@ -33,7 +33,7 @@ You need:
 - [rustup](https://rustup.rs/). It reads `rust-toolchain.toml` and installs the nightly toolchain that the project names.
 - `ndstool` from the devkitPro package `ndstool`. The devkitARM compiler is not needed.
 
-The crates are not on crates.io. Dependencies are paths, so put [calico-oxide](https://github.com/DevYukine/calico-oxide) in the same folder as your project.
+The crates are not on crates.io. Dependencies are paths, so put [calico-oxide](https://github.com/homebrew-oxide/calico-oxide) in the same folder as your project.
 
 ## Quick start
 

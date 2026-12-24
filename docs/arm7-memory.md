@@ -10,7 +10,7 @@ For people who write ARM7 programs, or whose ARM7 program does not link.
 | Main RAM (`main`) | 160 KB | Code that does not have to be fast, and the heap |
 | DSi work RAM (`twlwram`) | 224 KB | Code and data that only DSi mode uses |
 
-A program with all servers, like the [servers example](../examples/servers/arm7/src/main.rs), takes about 41 KB of the fast memory, and up to 44 KB in a debug build. The player of [maxmod-oxide](https://github.com/DevYukine/maxmod-oxide) adds 30 KB.
+A program with all servers, like the [servers example](../examples/servers/arm7/src/main.rs), takes about 41 KB of the fast memory, and up to 44 KB in a debug build. The player of [maxmod-oxide](https://github.com/homebrew-oxide/maxmod-oxide) adds 30 KB.
 
 ## What goes into main RAM
 

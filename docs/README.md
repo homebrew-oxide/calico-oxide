@@ -1,6 +1,6 @@
 # calico-oxide docs
 
-For people who write DS and DSi programs below [libnds-oxide](https://github.com/DevYukine/libnds-oxide). The [project README](../README.md) lists what the library covers.
+For people who write DS and DSi programs below [libnds-oxide](https://github.com/homebrew-oxide/libnds-oxide). The [project README](../README.md) lists what the library covers.
 
 ## Use the library
 
