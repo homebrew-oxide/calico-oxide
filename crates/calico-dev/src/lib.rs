@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: ZPL-2.1
 // SPDX-FileCopyrightText: Copyright fincs, devkitPro
-//! Protocols of the devices in the Nintendo DS and DSi: SD and SDIO cards, flash card drivers and
-//! wireless networking.
+//! Protocols of the devices in the Nintendo DS and DSi: SD and SDIO cards, FAT volumes, flash card
+//! drivers and wireless networking.
 //!
 //! Nothing here touches the hardware. Drivers provide it through traits like [`tmio::Host`].
 
@@ -16,6 +16,7 @@ extern crate std;
 pub mod ar6k;
 pub mod dldi;
 mod dsi_only;
+pub mod fat;
 pub mod fugu;
 pub mod mwl;
 pub mod netbuf;

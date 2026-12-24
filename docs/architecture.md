@@ -10,7 +10,7 @@ Programs depend on `calico`. It re-exports the other crates as `calico::abi`, `c
 |---|---|---|
 | `calico-abi` | Register offsets, memory map, shared memory layouts, message encodings | |
 | `calico-sched` | Scheduling decisions | |
-| `calico-dev` | SD, SDIO, DLDI and wireless protocols, without hardware access | `calico-abi` |
+| `calico-dev` | SD, SDIO, DLDI and wireless protocols and FAT volumes, without hardware access | `calico-abi` |
 | `calico-hw` | Startup, interrupts, context switches, registers, BIOS calls, linker scripts | the three above |
 | `calico` | The drivers and services that programs use | all of the above |
 

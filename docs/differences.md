@@ -43,7 +43,7 @@ All paths are in the `calico` crate.
 - I2C reads return a `Result`. Invalid months and days of the clock are clamped.
 - Stacks of the servers are larger, so panic messages fit. An ARM7 program with all servers takes about 54 KB instead of 36 KB.
 - Sound and microphone buffers are typed handles, and capture memory stays reserved.
-- `open_self` of NitroROM needs `set_self_reader` for programs that got arguments.
+- `nitrorom::open_self` opens the path in the first argument without a file system library. It reads FAT volumes on the flash card and on the SD card and NAND of the DSi, but no logical partitions.
 - Lengths in launch arguments, group keys, calibration data and wireless messages are checked.
 - Failed wireless commands name the command in their event.
 - A scan can miss an access point, as in calico. It listens for 105 ms on each channel, so scan again when a network is missing.

@@ -2,11 +2,16 @@
 // SPDX-FileCopyrightText: Copyright fincs, devkitPro
 //! File system inside of the ROM image of the program.
 
-use crate::{ntrcard, sync::Mutex};
-use calico_abi::env::EnvBootSrc;
+use crate::{
+    blk::{self, BlkDevice},
+    ntrcard,
+    sync::Mutex,
+};
+use calico_abi::{env::EnvBootSrc, mm_env::MM_ENV_TWL_DEVICE_LIST};
+use calico_dev::fat::{self, FatFile, FatVolume};
 use calico_hw::{
     cell::IrqCell,
-    mem::{APP_NDS_HEADER, ARGV_HEADER, BOOT_PARAM},
+    mem::{APP_NDS_HEADER, ARGV_HEADER, BOOT_PARAM, Shared},
     shared_field,
 };
 
@@ -40,10 +45,94 @@ impl RomReader for SelfCard {
     }
 }
 
-/// Sets how [`open_self`] reads the ROM image of the program.
+struct Storage(BlkDevice);
+
+impl fat::Disc for Storage {
+    fn read_sectors(&self, first: u32, out: &mut [u8]) -> Result<(), fat::Error> {
+        blk::read_sectors(self.0, first, out).map_err(|_| fat::Error::Read)
+    }
+}
+
+struct ProgramFile {
+    path: [u8; 1024],
+    volume: FatVolume<Storage>,
+    file: Option<FatFile>,
+}
+
+static FILE: Mutex<ProgramFile> = Mutex::new(ProgramFile {
+    path: [0; _],
+    volume: FatVolume::new(Storage(BlkDevice::Dldi)),
+    file: None,
+});
+
+impl ProgramFile {
+    /// Opens the file that the first argument names, for example `fat:/games/program.nds`.
+    fn open(&mut self) -> Result<(), fat::Error> {
+        self.file = None;
+        let path = first_arg(&mut self.path).ok_or(fat::Error::NotFound)?;
+        let (device, path) = path.split_once(':').ok_or(fat::Error::NotFound)?;
+        // Other partitions than the first have their number at the end.
+        let name = device.trim_end_matches(|c: char| c.is_ascii_digit());
+        let partition = match &device[name.len()..] {
+            "" => None,
+            number => {
+                Some(number.parse::<usize>().map_err(|_| fat::Error::NotFound)?.wrapping_sub(1))
+            }
+        };
+        let device = match name {
+            "fat" => BlkDevice::Dldi,
+            "sd" => BlkDevice::TwlSdCard,
+            "nand" => BlkDevice::TwlNandAes,
+            _ => return Err(fat::Error::NotFound),
+        };
+        blk::init();
+        blk::init_device(device).map_err(|_| fat::Error::Read)?;
+        self.volume.disc = Storage(device);
+        self.volume.mount(partition)?;
+        self.file = Some(self.volume.find(path)?);
+        Ok(())
+    }
+}
+
+/// Copies the first argument of the program, which has to be text.
+fn first_arg(buffer: &mut [u8]) -> Option<&str> {
+    // The startup code of the ARM7 puts the arguments into this part of main RAM.
+    let read = |addr: u32| {
+        let is_shared = (MM_ENV_TWL_DEVICE_LIST..0x300_0000).contains(&addr);
+        // SAFETY: this memory holds nothing but values that both processors share, and any bits are
+        // a valid byte.
+        #[allow(unsafe_code)]
+        is_shared.then(|| unsafe { Shared::<u8>::at(addr) }.read())
+    };
+    let argv = shared_field!(ARGV_HEADER, argv).read();
+    let mut addr = [0; 4];
+    for (i, byte) in (0..).zip(&mut addr) {
+        *byte = read(argv.wrapping_add(i))?;
+    }
+    let addr = u32::from_le_bytes(addr);
+    for (i, out) in buffer.iter_mut().enumerate() {
+        *out = read(addr.wrapping_add(i as u32))?;
+        if *out == 0 {
+            return core::str::from_utf8(&buffer[..i]).ok();
+        }
+    }
+    None
+}
+
+/// Reads the file that is open in [`FILE`].
+struct SelfFile;
+
+impl RomReader for SelfFile {
+    fn read(&self, offset: u32, out: &mut [u8]) -> Result<(), Error> {
+        let ProgramFile { volume, file, .. } = &mut *FILE.lock();
+        let file = file.as_mut().ok_or(Error::Read)?;
+        volume.read(file, offset, out).map_err(|_| Error::Read)
+    }
+}
+
+/// Makes [`open_self`] read the ROM image of the program in another way.
 ///
-/// Programs that run from a file need this: open the file that the first argument names, and pass
-/// a reader for it.
+/// This is for programs that come from somewhere else than a game card or a FAT volume.
 pub fn set_self_reader(reader: SelfReader) {
     READER.with(|r| *r = Some(reader));
 }
@@ -67,17 +156,32 @@ pub fn self_params() -> NitroRomParams {
 
 /// Opens the file system of the program.
 ///
-/// This uses the reader of [`set_self_reader`]. Without one, it reads the game card if the program
-/// started from it and got no arguments, which is the case in emulators.
+/// Without a reader from [`set_self_reader`], the first argument of the program decides where that
+/// is:
+///
+/// - Loaders on flash cards, and some emulators, pass the path of the ROM image. This reads the
+///   file from the FAT volume that the path names: `fat:` for the flash card, `sd:` for the SD card
+///   of the DSi, or `nand:` for its internal memory. The ARM7 has to call [`blk::init`].
+/// - Without an argument, this reads the game card if the program started from it. That is the case
+///   in other emulators.
 #[doc(alias = "nitroromGetSelf")]
 pub fn open_self() -> Result<NitroRom<SelfReader>, Error> {
     let params = self_params();
     if let Some(reader) = READER.with(|r| *r) {
         return NitroRom::open(reader, &params);
     }
+    if shared_field!(ARGV_HEADER, argc).read() > 0 {
+        FILE.lock().open().map_err(|error| match error {
+            fat::Error::NotFound => Error::NotFound,
+            _ => Error::Read,
+        })?;
+        let rom = NitroRom::open(&SelfFile as SelfReader, &params)?;
+        set_self_reader(&SelfFile);
+        return Ok(rom);
+    }
     let from_card =
         u32::from(shared_field!(BOOT_PARAM, boot_src).read()) == EnvBootSrc::Card as u32;
-    if shared_field!(ARGV_HEADER, argc).read() > 0 || !from_card {
+    if !from_card {
         return Err(Error::Read);
     }
     let was_open = ntrcard::is_open();
