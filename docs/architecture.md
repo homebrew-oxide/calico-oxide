@@ -41,9 +41,12 @@ Code for DSi mode lives in modules called `dsi_only`. The `dsi_gates!` macro in 
 | `servers` | Sound, storage, wireless scan |
 | `gba` | The Game Boy Advance part, with a line per check in the log of mGBA |
 
-`gba` waits for a press of the A button near its end. With `--features multiboot` it uses the multiboot layout. To build it:
+`gba` waits for a press of the A button near its end. With `--features multiboot` it uses the multiboot layout. To build it, run in the folder of the library:
 
 ```sh
+# llvm-objcopy of the toolchain, needed once
+rustup component add llvm-tools
+
 cargo build-gba --release -p gba
-arm-none-eabi-objcopy -O binary target/thumbv4t-none-eabi/release/gba gba.gba
+"$(rustc --print target-libdir)/../bin/llvm-objcopy" -O binary target/thumbv4t-none-eabi/release/gba gba.gba
 ```

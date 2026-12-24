@@ -10,7 +10,7 @@ Create the project as [Getting started of libnds-oxide](https://github.com/homeb
 
    ```toml
    [dependencies]
-   calico = { path = "../../calico-oxide/crates/calico" }
+   calico = { git = "https://github.com/homebrew-oxide/calico-oxide" }
    ```
 
 2. Start each program with `calico::entry!(main)`.

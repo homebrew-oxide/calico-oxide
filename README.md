@@ -31,9 +31,19 @@ All names are modules of the `calico` crate. It is `no_std`.
 You need:
 
 - [rustup](https://rustup.rs/). It reads `rust-toolchain.toml` and installs the nightly toolchain that the project names.
-- `ndstool` from the devkitPro package `ndstool`. The devkitARM compiler is not needed.
+- `ndstool` from [ndstool-oxide](https://github.com/homebrew-oxide/ndstool-oxide). devkitPro and its compiler are not needed.
 
-The crates are not on crates.io. Dependencies are paths, so put [calico-oxide](https://github.com/homebrew-oxide/calico-oxide) in the same folder as your project.
+```sh
+# ndstool, into ~/.cargo/bin
+cargo install --locked --git https://github.com/homebrew-oxide/ndstool-oxide ndstool
+```
+
+The crates are not on crates.io. A program takes the library from GitHub:
+
+```toml
+[dependencies]
+calico = { git = "https://github.com/homebrew-oxide/calico-oxide" }
+```
 
 ## Quick start
 
@@ -71,9 +81,13 @@ fn panic(info: &core::panic::PanicInfo) -> ! {
 }
 ```
 
-Build and pack it in `calico-oxide`:
+Build and pack it:
 
 ```sh
+# Get the library with its examples
+git clone https://github.com/homebrew-oxide/calico-oxide
+cd calico-oxide
+
 # Build the ARM9 program
 cargo build-arm9 --release -p hello-arm9
 
