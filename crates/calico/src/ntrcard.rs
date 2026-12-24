@@ -40,6 +40,20 @@ pub enum Error {
     Unreachable,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::InUse => "the other processor uses the card slot",
+            Self::NotOpen => "the card is not open",
+            Self::WrongMode => "not possible in this mode of the card",
+            Self::NoCard => "no card, or the slot has no power",
+            Self::Unreachable => "the buffer is not aligned, or out of reach of DMA",
+        })
+    }
+}
+
+impl core::error::Error for Error {}
+
 const SECTOR_WORDS: usize = NTRCARD_SECTOR_SZ as usize / 4;
 
 struct Card {

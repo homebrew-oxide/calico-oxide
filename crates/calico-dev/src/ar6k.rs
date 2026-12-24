@@ -26,6 +26,26 @@ pub enum Error {
     InvalidPacket,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Host(error) => core::fmt::Display::fmt(error, f),
+            Self::UnknownCard => f.write_str("unknown wireless chip"),
+            Self::ResetFailed => f.write_str("cannot restart the wireless chip"),
+            Self::Timeout => f.write_str("the wireless chip does not answer"),
+            Self::Protocol => f.write_str("unexpected data from the wireless chip"),
+            Self::Service(status) => {
+                write!(f, "service of the wireless chip not available: {status:?}")
+            }
+            Self::InvalidPacket => {
+                f.write_str("the packet is too large or has not enough headroom")
+            }
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 impl From<tmio::Error> for Error {
     fn from(error: tmio::Error) -> Self {
         Self::Host(error)

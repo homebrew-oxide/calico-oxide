@@ -39,6 +39,17 @@ pub enum InitError {
     Timer(TooManyTasks),
 }
 
+impl core::fmt::Display for InitError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Thread(error) => core::fmt::Display::fmt(error, f),
+            Self::Timer(error) => core::fmt::Display::fmt(error, f),
+        }
+    }
+}
+
+impl core::error::Error for InitError {}
+
 /// Starts the thread that calls [`Callbacks`]. Does nothing if it already runs.
 #[cold]
 #[inline(never)]

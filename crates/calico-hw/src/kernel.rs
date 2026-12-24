@@ -278,6 +278,18 @@ pub enum SpawnError {
     TooManyThreads,
 }
 
+impl core::fmt::Display for SpawnError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::StackInUse => "another thread uses the stack",
+            Self::StackTooSmall => "the stack is too small",
+            Self::TooManyThreads => "too many threads",
+        })
+    }
+}
+
+impl core::error::Error for SpawnError {}
+
 extern "C" fn thread_main<F: FnOnce() -> i32>(entry: NonNull<F>) -> ! {
     // SAFETY: `spawn` stored the closure there for this thread, which reads it once.
     let entry = unsafe { entry.read() };

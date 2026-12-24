@@ -23,6 +23,18 @@ pub enum Error {
     NotFound,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::Read => "cannot read the disc",
+            Self::Invalid => "no FAT volume, or a broken one",
+            Self::NotFound => "no such file",
+        })
+    }
+}
+
+impl core::error::Error for Error {}
+
 /// Disc with sectors of 512 bytes.
 pub trait Disc {
     /// Fills `out`, whose length is a multiple of 512, or fails with [`Error::Read`].

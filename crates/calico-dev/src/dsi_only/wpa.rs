@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: ZPL-2.1
 // SPDX-FileCopyrightText: Copyright fincs, devkitPro
-//! Key negotiation of WPA2 networks with a pre-shared key.
-//!
-//! Networks that use TKIP are not supported, because that needs HMAC-MD5 and RC4.
+//! The negotiation itself, which [`crate::wpa`] describes.
 
 use crate::{
     aes::unwrap_key,
@@ -10,6 +8,7 @@ use crate::{
     sha1::{DIGEST_LEN, hmac_sha1},
     wire::{Be16, Wire, wire},
     wlan::{InfoElements, WLAN_OUI_IEEE, WLAN_WPA_PSK_LEN, WlanEid, wlan_decode_oui},
+    wpa::WpaError,
 };
 
 pub const WPA_EAPOL_NONCE_LEN: usize = 32;
@@ -162,23 +161,6 @@ pub trait Link {
     /// Returns unpredictable bytes.
     #[doc(alias = "wpaGenerateEapolNonce")]
     fn nonce(&mut self) -> Nonce;
-}
-
-/// Why the supplicant ignored a frame.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum WpaError {
-    Truncated,
-    /// The frame does not belong to the negotiation of a key.
-    Unexpected,
-    /// The network uses TKIP.
-    Unsupported,
-    InvalidMic,
-    /// An old frame came again.
-    Replay,
-    InvalidNonce,
-    InvalidKeyData,
-    /// There was no buffer for the reply.
-    OutOfMemory,
 }
 
 /// Station that negotiates its keys with an access point.

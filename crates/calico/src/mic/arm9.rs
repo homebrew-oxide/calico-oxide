@@ -21,6 +21,14 @@ pub type Callback = &'static (dyn Fn(InputBuffer) + Sync);
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Unavailable;
 
+impl core::fmt::Display for Unavailable {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("the microphone is in use, or the buffer is empty")
+    }
+}
+
+impl core::error::Error for Unavailable {}
+
 struct State {
     callback: Option<Callback>,
     /// The whole buffer, and how many parts it has.

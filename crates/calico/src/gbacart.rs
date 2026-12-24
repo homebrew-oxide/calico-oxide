@@ -22,6 +22,14 @@ static STATE: Mutex<u32> = Mutex::new(0);
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct NotAvailable;
 
+impl core::fmt::Display for NotAvailable {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("the GBA slot is not available")
+    }
+}
+
+impl core::error::Error for NotAvailable {}
+
 const ARM7_BIT: u16 = EXMEMCNT_GBA_SLOT_ARM7 as u16;
 
 /// The ARM7 cannot change the register, so it publishes its claims here.

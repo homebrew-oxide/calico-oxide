@@ -21,6 +21,14 @@ pub const MAX_TASKS: usize = 32;
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct TooManyTasks;
 
+impl core::fmt::Display for TooManyTasks {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("too many tick tasks")
+    }
+}
+
+impl core::error::Error for TooManyTasks {}
+
 #[derive(Clone, Copy)]
 enum Action {
     WakeWaiters,

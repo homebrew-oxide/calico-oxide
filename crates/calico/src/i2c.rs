@@ -20,6 +20,14 @@ static I2C: Mutex<State> = Mutex::new(State { mcu_delay: 0 });
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct NoAnswer;
 
+impl core::fmt::Display for NoAnswer {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("no answer on the I2C bus")
+    }
+}
+
+impl core::error::Error for NoAnswer {}
+
 /// Exclusive use of the bus. Dropping it releases the bus.
 #[doc(alias = "i2cUnlock")]
 pub struct I2cBus {

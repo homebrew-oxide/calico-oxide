@@ -27,6 +27,14 @@ pub fn is_dsi_mode() -> bool {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct NotAvailable;
 
+impl core::fmt::Display for NotAvailable {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str("the sound chip is in DS mode")
+    }
+}
+
+impl core::error::Error for NotAvailable {}
+
 dsi_gates! {
     #[doc(alias = "cdcReadReg")]
     pub fn read(bus: &mut SpiBus, page: CdcPage, reg: u8) -> Result<u8, NotAvailable> {

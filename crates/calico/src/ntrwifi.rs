@@ -52,6 +52,19 @@ pub enum Error {
     Scanning,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Init(error) => core::fmt::Display::fmt(error, f),
+            Self::Calib(error) => core::fmt::Display::fmt(error, f),
+            Self::Device(error) => core::fmt::Display::fmt(error, f),
+            Self::Scanning => f.write_str("a scan is still running"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 impl From<mwl::Error> for Error {
     fn from(error: mwl::Error) -> Self {
         Self::Device(error)

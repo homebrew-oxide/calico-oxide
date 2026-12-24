@@ -35,6 +35,18 @@ pub enum Error {
     OutOfMemory,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::InvalidArgument => "invalid argument",
+            Self::WrongState => "not possible in this state of the wireless hardware",
+            Self::OutOfMemory => "no free packet",
+        })
+    }
+}
+
+impl core::error::Error for Error {}
+
 /// Receives the results of operations.
 ///
 /// Methods that get the device can start the next operation right away, or stop the device.

@@ -23,5 +23,6 @@ pub mod netbuf;
 pub mod tmio;
 pub mod wire;
 pub mod wlan;
+pub mod wpa;
 
-pub use dsi_only::{aes, sdio, sdmmc, sha1, wpa};
+pub use dsi_only::{aes, sdio, sdmmc, sha1};

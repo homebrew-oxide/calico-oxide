@@ -34,6 +34,22 @@ pub enum Error {
     MissingKey,
 }
 
+impl core::fmt::Display for Error {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::Unavailable => f.write_str("the wireless hardware is not available"),
+            Self::Card(error) => core::fmt::Display::fmt(error, f),
+            Self::Chip(error) => core::fmt::Display::fmt(error, f),
+            Self::Thread(error) => core::fmt::Display::fmt(error, f),
+            Self::Scanning => f.write_str("a scan is still running"),
+            Self::InvalidFilter => f.write_str("no channel to scan, or the SSID is too long"),
+            Self::MissingKey => f.write_str("the network needs a key"),
+        }
+    }
+}
+
+impl core::error::Error for Error {}
+
 impl From<ChipError> for Error {
     fn from(error: ChipError) -> Self {
         Self::Chip(error)

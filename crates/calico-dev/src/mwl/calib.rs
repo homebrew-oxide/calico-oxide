@@ -67,6 +67,18 @@ pub enum CalibError {
     BadChecksum,
 }
 
+impl core::fmt::Display for CalibError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::ReadFailed => "cannot read the wireless calibration data",
+            Self::BadSize => "wireless calibration data with a wrong size",
+            Self::BadChecksum => "wireless calibration data with a wrong checksum",
+        })
+    }
+}
+
+impl core::error::Error for CalibError {}
+
 /// Values that select a channel.
 pub enum ChannelCalib<'a> {
     /// Commands for the RF chip, the value for baseband register 0x1e, and bits for RF register 9.
