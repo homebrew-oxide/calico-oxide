@@ -25,7 +25,8 @@ const MAIL_STOP: u32 = 2;
 /// The rest of the word is a [`WlMgrEventMsg`].
 const MAIL_EVENT: u32 = 3;
 
-static STACK: Stack<2048> = Stack::new();
+// The setup of the DSi hardware needs up to 2300 bytes when the compiler optimizes little.
+static STACK: Stack<2560> = Stack::new();
 static MAILBOX: Mailbox<8> = Mailbox::new();
 static COMMANDS: Mailbox<WLMGR_NUM_CREDITS> = Mailbox::new();
 static TX_QUEUE: IrqCell<NetBufQueue> = IrqCell::new(NetBufQueue::new());

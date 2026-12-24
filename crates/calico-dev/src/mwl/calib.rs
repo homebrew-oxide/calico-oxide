@@ -133,12 +133,7 @@ impl Calib {
 
     /// Bits of an entry, and a flag for the controller.
     pub(super) fn rf_entry_format(&self) -> (u8, bool) {
-        let bits = self.header().rf_entry_bits;
-        (bits & 0x7f, bits & 0x80 != 0)
-    }
-
-    fn rf_entry_len(&self) -> usize {
-        if self.header().rf_type == 3 { 1 } else { self.rf_entry_format().0.div_ceil(8).into() }
+        rf_entry_format(&self.header())
     }
 
     /// Commands that set up the RF chip.
@@ -146,7 +141,7 @@ impl Calib {
         let header = self.header();
         let entries = &self.raw[MwlCalibData::SIZE..];
         entries
-            .chunks_exact(self.rf_entry_len().max(1))
+            .chunks_exact(rf_entry_len(&header).max(1))
             .take(header.rf_num_entries.into())
             .zip(0..)
             .map(
@@ -163,7 +158,7 @@ impl Calib {
     /// Values for a channel, counted from 0.
     pub fn channel(&self, channel: usize) -> Option<ChannelCalib<'_>> {
         let header = self.header();
-        let len = self.rf_entry_len();
+        let len = rf_entry_len(&header);
         let start = MwlCalibData::SIZE + len * usize::from(header.rf_num_entries);
         let data = self.raw.get(start..)?;
         if channel >= CHANNELS || len > size_of::<u32>() {
@@ -188,6 +183,15 @@ impl Calib {
             })
         }
     }
+}
+
+// The header is large, so these borrow it instead of decoding it once more on small stacks.
+fn rf_entry_format(header: &MwlCalibData) -> (u8, bool) {
+    (header.rf_entry_bits & 0x7f, header.rf_entry_bits & 0x80 != 0)
+}
+
+fn rf_entry_len(header: &MwlCalibData) -> usize {
+    if header.rf_type == 3 { 1 } else { rf_entry_format(header).0.div_ceil(8).into() }
 }
 
 pub(super) fn rf3_command(reg: u8, value: u8) -> u32 {

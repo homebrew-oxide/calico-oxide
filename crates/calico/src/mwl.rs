@@ -31,7 +31,7 @@ static DEVICE: Mutex<Device> = Mutex::new(Device::new(Hardware, &()));
 static IRQ_STATE: IrqCell<IrqState> = IrqCell::new(IrqState::new());
 static TASKS: WaitQueue = WaitQueue::new();
 static TIMERS: IrqCell<Option<[TickTask; 2]>> = IrqCell::new(None);
-static STACK: Stack<0x600> = Stack::new();
+static STACK: Stack<0x700> = Stack::new();
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum InitError {
