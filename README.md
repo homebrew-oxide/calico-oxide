@@ -86,7 +86,7 @@ ndstool -c hello.nds -9 target/armv5te-none-eabi/release/hello-arm9 -7 target/th
 
 Open `hello.nds` in [melonDS](https://melonds.kuribo64.net/). For your own program see [Project setup](docs/project-setup.md).
 
-The library is tested in the melonDS emulator in DS mode and has not run on a real console. DSi mode, SD and NAND storage, the slot for GBA cartridges and the Game Boy Advance are untested. Connections with WPA need DSi mode and AES, and TKIP is not supported.
+The library is tested in the melonDS emulator in DS mode and has not run on a real console. The Game Boy Advance part is tested in the mGBA emulator. DSi mode, SD and NAND storage and the slot for GBA cartridges are untested. Connections with WPA need DSi mode and AES, and TKIP is not supported.
 
 ## Options
 

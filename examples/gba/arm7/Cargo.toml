@@ -1,0 +1,17 @@
+[package]
+name = "gba"
+description = "Checks the Game Boy Advance part of the library"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[features]
+# Lays the program out for the multiboot protocol instead of a cartridge.
+multiboot = []
+
+[lints]
+workspace = true
+
+[dependencies]
+calico.workspace = true

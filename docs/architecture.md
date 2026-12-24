@@ -32,10 +32,18 @@ Code for DSi mode lives in modules called `dsi_only`. The `dsi_gates!` macro in 
 
 ## Tests
 
-`cargo test` runs on the host and covers `calico-abi`, `calico-sched` and `calico-dev`: layouts, scheduling and protocols. Code that needs hardware is not covered. Build an [example](../examples) and run it in melonDS.
+`cargo test` runs on the host and covers `calico-abi`, `calico-sched` and `calico-dev`: layouts, scheduling and protocols. Code that needs hardware is not covered. Build an [example](../examples) and run it in melonDS, or `gba` in mGBA.
 
 | Example | Checks |
 |---|---|
 | `hello` | Startup of both processors |
 | `basics` | Threads, ticks, interrupts, messages, buttons |
 | `servers` | Sound, storage, wireless scan |
+| `gba` | The Game Boy Advance part, with a line per check in the log of mGBA |
+
+`gba` waits for a press of the A button near its end. With `--features multiboot` it uses the multiboot layout. To build it:
+
+```sh
+cargo build-gba --release -p gba
+arm-none-eabi-objcopy -O binary target/thumbv4t-none-eabi/release/gba gba.gba
+```

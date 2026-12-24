@@ -27,7 +27,8 @@
 //!
 //! With `--cfg calico_gba` in the compiler flags, the crate supports the Game Boy Advance instead:
 //! threads, interrupts, ticks, timers, DMA, the keypad and the LCD. Link such programs with
-//! `-Tgba-cart.ld` or `-Tgba-mb.ld`.
+//! `-Tgba-cart.ld` or `-Tgba-mb.ld`. The free memory is `hw::start::take_heap`. Nothing enables the
+//! vertical blank interrupt, so do that before [`thread::wait_vblank`].
 //!
 //! The crate is empty on other targets. The parts that do not depend on the hardware live in
 //! [`calico_abi`] and [`calico_sched`] and work everywhere.
