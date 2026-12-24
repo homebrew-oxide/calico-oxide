@@ -229,52 +229,48 @@ impl CondVar {
     }
 }
 
-struct Slots<const N: usize> {
-    words: [u32; N],
+struct Slots<W: ?Sized> {
     first: usize,
     len: usize,
     waiters: usize,
+    words: W,
 }
 
-impl<const N: usize> Slots<N> {
+impl Slots<[u32]> {
+    /// Position of the word that is `offset` words behind the first one.
+    fn index(&self, offset: usize) -> usize {
+        // A division is slow on these processors.
+        let index = self.first + offset;
+        if index >= self.words.len() { index - self.words.len() } else { index }
+    }
+
     fn pop(&mut self) -> Option<u32> {
         if self.len == 0 {
             return None;
         }
         let word = self.words[self.first];
-        self.first = (self.first + 1) % N;
+        self.first = self.index(1);
         self.len -= 1;
         Some(word)
     }
 }
 
-/// Queue of up to `N` words between threads, or from an interrupt handler to a thread.
-pub struct Mailbox<const N: usize>(IrqCell<Slots<N>>);
+/// A mailbox of any size, so that all sizes share their code.
+struct AnyMailbox<W: ?Sized>(IrqCell<Slots<W>>);
 
-impl<const N: usize> Mailbox<N> {
-    #[doc(alias = "mailboxPrepare")]
-    pub const fn new() -> Self {
-        assert!(N != 0);
-        Self(IrqCell::new(Slots { words: [0; N], first: 0, len: 0, waiters: 0 }))
-    }
-
+impl AnyMailbox<[u32]> {
     fn queue(&self) -> Queue {
-        Queue::Key(&raw const *self as usize)
+        Queue::Key((&raw const *self).cast::<()>() as usize)
     }
 
-    pub fn is_empty(&self) -> bool {
-        self.0.with(|s| s.len == 0)
-    }
-
-    /// Adds a message. Returns `false` when the mailbox is full.
-    #[doc(alias = "mailboxTrySend")]
-    pub fn try_send(&self, message: u32) -> bool {
+    fn try_send(&self, message: u32) -> bool {
         let _guard = IrqGuard::new();
         let wake = self.0.with(|s| {
-            if s.len == N {
+            if s.len == s.words.len() {
                 return None;
             }
-            s.words[(s.first + s.len) % N] = message;
+            let index = s.index(s.len);
+            s.words[index] = message;
             s.len += 1;
             let wake = s.waiters != 0;
             s.waiters -= usize::from(wake);
@@ -286,14 +282,11 @@ impl<const N: usize> Mailbox<N> {
         wake.is_some()
     }
 
-    #[doc(alias = "mailboxTryRecv")]
-    pub fn try_recv(&self) -> Option<u32> {
+    fn try_recv(&self) -> Option<u32> {
         self.0.with(Slots::pop)
     }
 
-    /// Takes the oldest message, or waits for one.
-    #[doc(alias = "mailboxRecv")]
-    pub fn recv(&self) -> u32 {
+    fn recv(&self) -> u32 {
         let _guard = IrqGuard::new();
         loop {
             let message = self.0.with(|s| {
@@ -306,6 +299,42 @@ impl<const N: usize> Mailbox<N> {
                 None => kernel::block(self.queue(), 0),
             };
         }
+    }
+}
+
+/// Queue of up to `N` words between threads, or from an interrupt handler to a thread.
+pub struct Mailbox<const N: usize>(AnyMailbox<[u32; N]>);
+
+impl<const N: usize> Mailbox<N> {
+    #[doc(alias = "mailboxPrepare")]
+    pub const fn new() -> Self {
+        assert!(N != 0);
+        Self(AnyMailbox(IrqCell::new(Slots { first: 0, len: 0, waiters: 0, words: [0; N] })))
+    }
+
+    fn any(&self) -> &AnyMailbox<[u32]> {
+        &self.0
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.0.with(|s| s.len == 0)
+    }
+
+    /// Adds a message. Returns `false` when the mailbox is full.
+    #[doc(alias = "mailboxTrySend")]
+    pub fn try_send(&self, message: u32) -> bool {
+        self.any().try_send(message)
+    }
+
+    #[doc(alias = "mailboxTryRecv")]
+    pub fn try_recv(&self) -> Option<u32> {
+        self.any().try_recv()
+    }
+
+    /// Takes the oldest message, or waits for one.
+    #[doc(alias = "mailboxRecv")]
+    pub fn recv(&self) -> u32 {
+        self.any().recv()
     }
 }
 

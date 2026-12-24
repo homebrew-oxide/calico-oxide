@@ -6,17 +6,19 @@ use crate::cpu::IrqGuard;
 use core::cell::RefCell;
 
 /// Value that is only used while interrupts are masked.
-pub struct IrqCell<T>(RefCell<T>);
+pub struct IrqCell<T: ?Sized>(RefCell<T>);
 
 // SAFETY: each processor has a single core, and `with` masks interrupts, so nothing else runs
 // during an access. If the closure blocks, another thread finds the `RefCell` borrowed and panics.
-unsafe impl<T: Send> Sync for IrqCell<T> {}
+unsafe impl<T: Send + ?Sized> Sync for IrqCell<T> {}
 
 impl<T> IrqCell<T> {
     pub const fn new(value: T) -> Self {
         Self(RefCell::new(value))
     }
+}
 
+impl<T: ?Sized> IrqCell<T> {
     /// Runs `f` on the value.
     ///
     /// # Panics
