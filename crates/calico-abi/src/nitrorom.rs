@@ -169,6 +169,16 @@ impl<R: RomReader> NitroRom<R> {
         self.read(self.file_offset(file_id)?.wrapping_add(offset), out)
     }
 
+    /// Opens a file to read it piece by piece.
+    pub fn open_file(&self, file_id: u16) -> Result<FileReader<'_, R>, Error> {
+        Ok(FileReader {
+            rom: self,
+            start: self.file_offset(file_id)?,
+            size: self.file_size(file_id)?,
+            position: 0,
+        })
+    }
+
     /// The directory that contains `dir_id`. The root contains itself.
     #[doc(alias = "nitroromGetParentDir")]
     pub fn parent_dir(&self, dir_id: u16) -> Result<u16, Error> {
@@ -221,6 +231,45 @@ impl<R: RomReader> NitroRom<R> {
             return Err(Error::NotFound);
         }
         Ok(id)
+    }
+}
+
+/// Open file with a position, from [`NitroRom::open_file`].
+#[derive(Clone, Copy, Debug)]
+pub struct FileReader<'a, R> {
+    rom: &'a NitroRom<R>,
+    start: u32,
+    size: u32,
+    position: u32,
+}
+
+impl<R> FileReader<'_, R> {
+    /// Size of the file in bytes.
+    pub fn size(&self) -> u32 {
+        self.size
+    }
+
+    pub fn position(&self) -> u32 {
+        self.position
+    }
+
+    /// Moves the position, which can be behind the end of the file.
+    pub fn set_position(&mut self, position: u32) {
+        self.position = position;
+    }
+}
+
+impl<R: RomReader> FileReader<'_, R> {
+    /// Reads from the position on and moves it. Returns the number of bytes, which is smaller than
+    /// `out` only at the end of the file.
+    pub fn read(&mut self, out: &mut [u8]) -> Result<usize, Error> {
+        let rest = self.size.saturating_sub(self.position);
+        let len = out.len().min(rest as usize);
+        if len > 0 {
+            self.rom.read(self.start.wrapping_add(self.position), &mut out[..len])?;
+            self.position += len as u32;
+        }
+        Ok(len)
     }
 }
 
@@ -370,6 +419,16 @@ mod tests {
         fs.read_file(0, 1, &mut out).unwrap();
         assert_eq!(&out, b"bc");
         assert_eq!(fs.file_size(3), Err(Error::NotFound));
+
+        let mut file = fs.open_file(0).unwrap();
+        let mut out = [0; 3];
+        assert_eq!((file.read(&mut out), &out), (Ok(3), b"abc"));
+        assert_eq!((file.read(&mut out), &out, file.position()), (Ok(1), b"dbc", 4));
+        assert_eq!(file.read(&mut out), Ok(0));
+        file.set_position(9);
+        assert_eq!((file.read(&mut out), file.size()), (Ok(0), 4));
+        file.set_position(2);
+        assert_eq!((file.read(&mut out), &out[..2]), (Ok(2), &b"cd"[..]));
 
         let empty = NitroRomParams { fat_sz: 0, ..PARAMS };
         assert_eq!(NitroRom::open(rom(), &empty).err(), Some(Error::Invalid));
