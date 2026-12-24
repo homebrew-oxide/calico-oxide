@@ -4,10 +4,14 @@
 
 use crate::{
     blk::{self, BlkDevice},
-    ntrcard,
+    gbacart, ntrcard,
     sync::Mutex,
 };
-use calico_abi::{env::EnvBootSrc, mm_env::MM_ENV_TWL_DEVICE_LIST};
+use calico_abi::{
+    env::{EnvBootSrc, NdsHeader},
+    mm::{MM_CARTROM, MM_CARTROM_SZ},
+    mm_env::MM_ENV_TWL_DEVICE_LIST,
+};
 use calico_dev::fat::{self, FatFile, FatVolume};
 use calico_hw::{
     cell::IrqCell,
@@ -45,6 +49,37 @@ impl RomReader for SelfCard {
     }
 }
 
+/// Reads the cartridge in the slot of the GBA. [`gbacart::open`] has to come first.
+#[derive(Clone, Copy, Debug)]
+pub struct GbaCartReader;
+
+impl RomReader for GbaCartReader {
+    fn read(&self, offset: u32, out: &mut [u8]) -> Result<(), Error> {
+        let is_inside = offset <= MM_CARTROM_SZ && out.len() <= (MM_CARTROM_SZ - offset) as usize;
+        if !is_inside || !gbacart::is_open() {
+            return Err(Error::Read);
+        }
+        for (addr, byte) in (MM_CARTROM + offset..).zip(out) {
+            // SAFETY: the range is inside of the memory of the slot, which this processor owns. It
+            // holds no Rust objects, and any bits are a valid byte.
+            #[allow(unsafe_code)]
+            {
+                *byte = unsafe { Shared::<u8>::at(addr) }.read();
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Whether the cartridge in the slot of the GBA has the file system of this program.
+fn is_on_gba_cart(params: &NitroRomParams) -> bool {
+    let mut tables = [0; 16];
+    let place = core::mem::offset_of!(NdsHeader, fnt_rom_offset) as u32;
+    let own = [params.fnt_offset, params.fnt_sz, params.fat_offset, params.fat_sz];
+    GbaCartReader.read(place, &mut tables).is_ok()
+        && tables.as_chunks().0.iter().map(|field| u32::from_le_bytes(*field)).eq(own)
+}
+
 struct Storage(BlkDevice);
 
 impl fat::Disc for Storage {
@@ -69,7 +104,7 @@ impl ProgramFile {
     /// Opens the file that the first argument names, for example `fat:/games/program.nds`.
     fn open(&mut self) -> Result<(), fat::Error> {
         self.file = None;
-        let path = first_arg(&mut self.path).ok_or(fat::Error::NotFound)?;
+        let path = program_path(&mut self.path).ok_or(fat::Error::NotFound)?;
         let (device, path) = path.split_once(':').ok_or(fat::Error::NotFound)?;
         // Other partitions than the first have their number at the end.
         let name = device.trim_end_matches(|c: char| c.is_ascii_digit());
@@ -94,8 +129,14 @@ impl ProgramFile {
     }
 }
 
-/// Copies the first argument of the program, which has to be text.
-fn first_arg(buffer: &mut [u8]) -> Option<&str> {
+/// Copies the first argument of the program into `buffer`.
+///
+/// Loaders on flash cards pass the path of the program there, for example `fat:/games/program.nds`.
+/// The result is `None` without an argument, or if it is longer than `buffer` or no text.
+pub fn program_path(buffer: &mut [u8]) -> Option<&str> {
+    if shared_field!(ARGV_HEADER, argc).read() <= 0 {
+        return None;
+    }
     // The startup code of the ARM7 puts the arguments into this part of main RAM.
     let read = |addr: u32| {
         let is_shared = (MM_ENV_TWL_DEVICE_LIST..0x300_0000).contains(&addr);
@@ -162,8 +203,9 @@ pub fn self_params() -> NitroRomParams {
 /// - Loaders on flash cards, and some emulators, pass the path of the ROM image. This reads the
 ///   file from the FAT volume that the path names: `fat:` for the flash card, `sd:` for the SD card
 ///   of the DSi, or `nand:` for its internal memory. The ARM7 has to call [`blk::init`].
-/// - Without an argument, this reads the game card if the program started from it. That is the case
-///   in other emulators.
+/// - Without an argument, this reads the cartridge in the slot of the GBA if the program is on it.
+/// - Otherwise it reads the game card if the program started from it. That is the case in other
+///   emulators.
 #[doc(alias = "nitroromGetSelf")]
 pub fn open_self() -> Result<NitroRom<SelfReader>, Error> {
     let params = self_params();
@@ -178,6 +220,17 @@ pub fn open_self() -> Result<NitroRom<SelfReader>, Error> {
         let rom = NitroRom::open(&SelfFile as SelfReader, &params)?;
         set_self_reader(&SelfFile);
         return Ok(rom);
+    }
+    let was_open = gbacart::is_open();
+    if gbacart::open().is_ok() {
+        if is_on_gba_cart(&params) {
+            let rom = NitroRom::open(&GbaCartReader as SelfReader, &params)?;
+            set_self_reader(&GbaCartReader);
+            return Ok(rom);
+        }
+        if !was_open {
+            gbacart::close();
+        }
     }
     let from_card =
         u32::from(shared_field!(BOOT_PARAM, boot_src).read()) == EnvBootSrc::Card as u32;
